@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
+from backend.app.api.audit import router as audit_router
+from backend.app.api.auth import router as auth_router
 from backend.app.api.health import router as health_router
 from backend.app.core.errors import register_exception_handlers
 from backend.app.core.logging import RequestContextAndCsrfMiddleware, configure_logging
@@ -18,6 +20,8 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextAndCsrfMiddleware)
     register_exception_handlers(app)
     app.include_router(health_router)
+    app.include_router(auth_router)
+    app.include_router(audit_router)
     return app
 
 
