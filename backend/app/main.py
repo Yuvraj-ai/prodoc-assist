@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from backend.app.api.appointments import router as appointments_router
 from backend.app.api.audit import router as audit_router
 from backend.app.api.auth import router as auth_router
+from backend.app.api.chat import router as chat_router
 from backend.app.api.clinicians import router as clinicians_router
 from backend.app.api.dashboard import router as dashboard_router
 from backend.app.api.documents import router as documents_router
@@ -31,6 +32,7 @@ def create_app() -> FastAPI:
     app.include_router(patients_router)
     app.include_router(appointments_router)
     app.include_router(documents_router)
+    app.include_router(chat_router)
     app.include_router(audit_router)
     return app
 
