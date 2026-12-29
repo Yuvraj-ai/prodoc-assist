@@ -74,7 +74,11 @@
 
 ### Screen 1: Login (`/login`)
 - **API Calls:** `POST /api/auth/login`, `POST /api/auth/demo-login`
-- **Layout:** Asymmetric 2-column split (Prodoc Cobalt architectural brand panel on left with clinic capability summary + `"Synthetic Data Only"` badge; clean sign-in form + **5 One-Click Persona Cards** on right: `Admin`, `Front Desk`, `Dr. Aruna · Gen Med`, `Dr. Balaji · Int Med`, `Dr. Chitra · Pediatrics`, each showing exact access scope).
+- **Layout (Override Locked from User References `[Image 1]` & `[Image 2]`):**
+  - Full-viewport deep midnight-obsidian canvas (`#040711`) with subtle radial cobalt ambient depth.
+  - Centered floating split container (`max-w-[1060px]`, `rounded-[28px]`) enclosed with **dark-blue structural borders** (`#1A3F96` / `#132C6B`):
+    - **Left Half:** Framed dark-blue artwork panel displaying `/login-hero.webp` (three hands reaching toward the glowing cobalt core), enclosed with an inner dark-blue border ring, authentic **`|Prodoc`** logo wordmark at top-left, and `"Synthetic Data Only · Sunrise Health Clinic"` badge at bottom-left.
+    - **Right Half:** Sleek dark login card (`#070B14`) with smooth entrance transitions, pill-rounded dark inputs (`Email`, `Password` w/ visibility toggle), high-contrast pill submit button with inline orbital spinner, and a compact 5-persona quick-evaluation selector (`Nisha Raghavan`, `Amit Solanki`, `Dr. Aruna Bhatt`, `Dr. Balaji Raman`, `Dr. Chitra Menon`) with active spinner feedback.
 
 ### Screen 2: Dashboard (`/`)
 - **API Call:** `GET /api/dashboard/summary?date=YYYY-MM-DD&window=7d`
