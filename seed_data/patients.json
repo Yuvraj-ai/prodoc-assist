@@ -1,0 +1,227 @@
+[
+  {
+    "patient_code": "PT-0001",
+    "name": "Arjun Mehta",
+    "dob": "1985-04-12",
+    "phone": "+91 00000 00001",
+    "email": "arjun.mehta@example.com",
+    "address": "14 Lakeview Road, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0002",
+    "name": "Lakshmi Nair",
+    "dob": "1958-09-03",
+    "phone": "+91 00000 00002",
+    "email": "lakshmi.nair@example.com",
+    "address": "7 Banyan Lane, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0003",
+    "name": "Ananya Iyer",
+    "dob": "2015-02-20",
+    "phone": "+91 00000 00003",
+    "email": "ananya.iyer@example.com",
+    "address": "22 Lotus Avenue, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0004",
+    "name": "Rohan Deshpande",
+    "dob": "1990-11-05",
+    "phone": "+91 00000 00004",
+    "email": "rohan.deshpande@example.com",
+    "address": "3 Old Mill Road, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0005",
+    "name": "Meera Krishnan",
+    "dob": "1972-06-18",
+    "phone": "+91 00000 00005",
+    "email": "meera.krishnan@example.com",
+    "address": "48 Sunrise Street, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0006",
+    "name": "Farhan Qureshi",
+    "dob": "2001-01-30",
+    "phone": "+91 00000 00006",
+    "email": "farhan.qureshi@example.com",
+    "address": "11 Peacock Lane, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0007",
+    "name": "Kavya Reddy",
+    "dob": "1996-08-25",
+    "phone": "+91 00000 00007",
+    "email": "kavya.reddy@example.com",
+    "address": "35 Canal Road, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0008",
+    "name": "Vikram Chauhan",
+    "dob": "1965-03-14",
+    "phone": "+91 00000 00008",
+    "email": "vikram.chauhan@example.com",
+    "address": "9 Orchard Avenue, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0009",
+    "name": "Sana Mirza",
+    "dob": "2010-12-02",
+    "phone": "+91 00000 00009",
+    "email": "sana.mirza@example.com",
+    "address": "27 Banyan Lane, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0010",
+    "name": "Prakash Joshi",
+    "dob": "1948-07-21",
+    "phone": "+91 00000 00010",
+    "email": "prakash.joshi@example.com",
+    "address": "52 Lakeview Road, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0011",
+    "name": "Divya Pillai",
+    "dob": "1988-05-09",
+    "phone": "+91 00000 00011",
+    "email": "divya.pillai@example.com",
+    "address": "18 Temple Street, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0012",
+    "name": "Imran Ansari",
+    "dob": "1979-10-16",
+    "phone": "+91 00000 00012",
+    "email": "imran.ansari@example.com",
+    "address": "60 Sunrise Street, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0013",
+    "name": "Nikhil Bansal",
+    "dob": "2024-03-08",
+    "phone": "+91 00000 00013",
+    "email": "nikhil.bansal@example.com",
+    "address": "4 Peacock Lane, Chandanvan",
+    "primary_clinician": "dr_a"
+  },
+  {
+    "patient_code": "PT-0014",
+    "name": "Rukmini Rao",
+    "dob": "1938-05-10",
+    "phone": "+91 00000 00014",
+    "email": "rukmini.rao@example.com",
+    "address": "31 Lotus Avenue, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0015",
+    "name": "Sandeep Patil",
+    "dob": "1983-01-25",
+    "phone": "+91 00000 00015",
+    "email": "sandeep.patil@example.com",
+    "address": "16 Old Mill Road, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0016",
+    "name": "Ananya Kulkarni",
+    "dob": "2005-09-14",
+    "phone": "+91 00000 00016",
+    "email": "ananya.kulkarni@example.com",
+    "address": "43 Canal Road, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0017",
+    "name": "Joseph D'Souza",
+    "dob": "1969-12-30",
+    "phone": "+91 00000 00017",
+    "email": "joseph.dsouza@example.com",
+    "address": "8 Orchard Avenue, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0018",
+    "name": "Harpreet Gill",
+    "dob": "1993-04-04",
+    "phone": "+91 00000 00018",
+    "email": "harpreet.gill@example.com",
+    "address": "25 Temple Street, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0019",
+    "name": "Tanvi Shah",
+    "dob": "2018-06-27",
+    "phone": "+91 00000 00019",
+    "email": "tanvi.shah@example.com",
+    "address": "39 Lakeview Road, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0020",
+    "name": "Mohan Verma",
+    "dob": "1955-02-11",
+    "phone": "+91 00000 00020",
+    "email": "mohan.verma@example.com",
+    "address": "12 Banyan Lane, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0021",
+    "name": "Aisha Begum",
+    "dob": "1999-07-07",
+    "phone": "+91 00000 00021",
+    "email": "aisha.begum@example.com",
+    "address": "56 Sunrise Street, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0022",
+    "name": "Siddharth Menon",
+    "dob": "1976-11-23",
+    "phone": "+91 00000 00022",
+    "email": "siddharth.menon@example.com",
+    "address": "21 Lotus Avenue, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0023",
+    "name": "Pooja Shetty",
+    "dob": "1987-03-19",
+    "phone": "+91 00000 00023",
+    "email": "pooja.shetty@example.com",
+    "address": "47 Canal Road, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0024",
+    "name": "Ganesh Murthy",
+    "dob": "1962-08-08",
+    "phone": "+91 00000 00024",
+    "email": "ganesh.murthy@example.com",
+    "address": "5 Old Mill Road, Chandanvan",
+    "primary_clinician": "dr_b"
+  },
+  {
+    "patient_code": "PT-0025",
+    "name": "Ritika Malhotra",
+    "dob": "2008-10-01",
+    "phone": "+91 00000 00025",
+    "email": "ritika.malhotra@example.com",
+    "address": "33 Peacock Lane, Chandanvan",
+    "primary_clinician": "dr_b"
+  }
+]
