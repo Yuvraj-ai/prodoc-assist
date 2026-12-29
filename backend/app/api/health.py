@@ -4,25 +4,36 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter
+from pydantic import BaseModel
 from sqlalchemy import text
 
 from backend.app.db.session import session_scope
+from backend.app.schemas.auth import HealthResponse
 
 router = APIRouter(prefix="/api", tags=["health"])
 IST = ZoneInfo("Asia/Kolkata")
 
 
-@router.get("/health")
-def get_health() -> dict[str, str]:
+class HealthEchoRequest(BaseModel):
+    ping: str = "pong"
+
+
+class HealthEchoResponse(BaseModel):
+    status: str
+    echo: str
+
+
+@router.get("/health", response_model=HealthResponse)
+def get_health() -> HealthResponse:
     with session_scope() as db:
         db.execute(text("SELECT 1"))
-    return {
-        "status": "ok",
-        "db": "connected",
-        "time_ist": datetime.now(IST).isoformat(),
-    }
+    return HealthResponse(
+        status="ok",
+        db="connected",
+        time_ist=datetime.now(IST).isoformat(),
+    )
 
 
-@router.post("/health")
-def post_health_echo(payload: dict[str, str]) -> dict[str, str]:
-    return {"status": "ok", "echo": payload.get("ping", "pong")}
+@router.post("/health", response_model=HealthEchoResponse)
+def post_health_echo(payload: HealthEchoRequest) -> HealthEchoResponse:
+    return HealthEchoResponse(status="ok", echo=payload.ping)

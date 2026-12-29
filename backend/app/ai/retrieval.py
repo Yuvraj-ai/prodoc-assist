@@ -1,48 +1,28 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from backend.app.ai.provider import LLMProvider
+from backend.app.schemas.chat import RetrievalResult, RetrievedChunk
 
 ENGLISH_AND_CLINIC_STOPWORDS = frozenset(
     {
-        "a", "an", "and", "are", "as", "at", "be", "by", "can", "clinic", "could",
-        "day", "do", "does", "each", "for", "from", "get", "give", "have", "health",
+        "a", "an", "and", "are", "as", "at", "be", "bring", "by", "can", "check",
+        "clinic", "could", "day", "do", "document", "documents", "does", "each",
+        "facilities", "facility", "for", "from", "get", "give", "have", "health",
         "how", "i", "if", "in", "is", "it", "me", "much", "my", "need", "of",
         "offer", "on", "or", "our", "patient", "patients", "please", "should",
         "show", "sunrise", "take", "tell", "that", "the", "their", "there", "they",
-        "this", "to", "us", "visit", "visits", "we", "what", "when", "where",
-        "which", "who", "with", "without", "would", "you", "your", "appointment",
-        "appointments", "available",
+        "this", "to", "us", "user", "users", "visit", "visits", "we", "what",
+        "when", "where", "which", "who", "with", "without", "would", "you", "your",
+        "appointment", "appointments", "available",
     }
 )
 
 TOKEN_RE = re.compile(r"[a-zA-Z0-9]{2,}")
-
-
-@dataclass(slots=True)
-class RetrievedChunk:
-    id: int
-    marker: str
-    filename: str
-    slug: str
-    doc_title: str
-    heading: str
-    content: str
-    cos_sim: float
-    lex_score: float
-    rrf_score: float
-
-
-@dataclass(slots=True)
-class RetrievalResult:
-    chunks: list[RetrievedChunk]
-    salient_terms: list[str]
-    unmatched_query_terms: list[str]
-    degraded_lexical_only: bool
 
 
 def extract_salient_terms(query: str) -> list[str]:
@@ -172,15 +152,19 @@ async def hybrid_search_documents(
                 rrf_score=float(r.rrf_score),
             )
         )
-        combined_corpus_lower += f" {r.doc_title.lower()} {r.heading.lower()} {r.content.lower()}"
+        combined_corpus_lower += (
+            f" {r.doc_title.lower()} {r.heading.lower()} {r.content.lower()}"
+        )
         combined_sv_text += f" {r.sv_text}"
 
-    # Check which salient query terms failed to match any retrieved chunk stem or substring
     unmatched: list[str] = []
     if chunks and salient_terms:
         for term in salient_terms:
             root_prefix = term[:4] if len(term) >= 5 else term
-            if term not in combined_corpus_lower and f"'{root_prefix}" not in combined_sv_text:
+            if (
+                term not in combined_corpus_lower
+                and f"'{root_prefix}" not in combined_sv_text
+            ):
                 unmatched.append(term)
 
     return RetrievalResult(

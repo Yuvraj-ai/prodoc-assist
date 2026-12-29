@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from argon2 import PasswordHasher
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 
-from backend.app.ai.provider import LLMProvider, SarvamProvider
+from backend.app.ai.provider import SarvamProvider
 from backend.app.core.config import get_settings
 from backend.app.db.models import (
     Appointment,
@@ -29,8 +30,9 @@ IST = ZoneInfo("Asia/Kolkata")
 EMBED_BATCH_SIZE = 24
 
 
-@dataclass(slots=True)
-class SeedStats:
+class SeedStats(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     users: int
     patients: int
     appointments: int
@@ -45,9 +47,13 @@ def _resolve_today_status(
     kept_actionable_for_clinician: set[str],
     clinician_key: str,
 ) -> tuple[str, str | None, datetime | None, datetime | None]:
-    """Ensure day_offset == 0 appointments have realistic statuses regardless of seed clock hour."""
     if raw_status == "cancelled":
-        return ("cancelled", "Patient requested reschedule via reception", None, start_at_utc - timedelta(hours=26))
+        return (
+            "cancelled",
+            "Patient requested reschedule via reception",
+            None,
+            start_at_utc - timedelta(hours=26),
+        )
 
     delta_mins = (start_at_utc - now_utc).total_seconds() / 60.0
     if delta_mins < -45:
@@ -65,20 +71,25 @@ def _resolve_today_status(
     return ("scheduled", None, None, None)
 
 
-async def run_seed(*, provider: LLMProvider | None = None) -> SeedStats:
+async def run_seed(*, provider: Any | None = None) -> SeedStats:
     settings = get_settings()
-    eff_provider: LLMProvider = provider or SarvamProvider(settings)
+    eff_provider = provider or SarvamProvider(settings)
 
     users_raw = json.loads((SEED_DATA_DIR / "users.json").read_text(encoding="utf-8"))
-    patients_raw = json.loads((SEED_DATA_DIR / "patients.json").read_text(encoding="utf-8"))
-    appts_raw = json.loads((SEED_DATA_DIR / "appointments.json").read_text(encoding="utf-8"))
+    patients_raw = json.loads(
+        (SEED_DATA_DIR / "patients.json").read_text(encoding="utf-8")
+    )
+    appts_raw = json.loads(
+        (SEED_DATA_DIR / "appointments.json").read_text(encoding="utf-8")
+    )
 
     faq_files = sorted(FAQ_DIR.glob("*.md"))
     if not faq_files:
         raise RuntimeError(f"No FAQ markdown files found in {FAQ_DIR}")
 
     parsed_docs: list[ParsedDocument] = [
-        chunk_markdown_document(p.name, p.read_text(encoding="utf-8")) for p in faq_files
+        chunk_markdown_document(p.name, p.read_text(encoding="utf-8"))
+        for p in faq_files
     ]
     all_embed_inputs = [
         ch.embedding_input for doc in parsed_docs for ch in doc.chunks
@@ -169,8 +180,10 @@ async def run_seed(*, provider: LLMProvider | None = None) -> SeedStats:
             cancelled_at: datetime | None = None
 
             if int(a["day_offset"]) == 0:
-                status, auto_summary, checked_in_at, completed_at = _resolve_today_status(
-                    status, start_utc, now_utc, kept_actionable, a["clinician"]
+                status, auto_summary, checked_in_at, completed_at = (
+                    _resolve_today_status(
+                        status, start_utc, now_utc, kept_actionable, a["clinician"]
+                    )
                 )
                 if status == "completed" and not visit_summary:
                     visit_summary = auto_summary
@@ -228,8 +241,12 @@ async def run_seed(*, provider: LLMProvider | None = None) -> SeedStats:
                 )
                 vec_cursor += 1
 
-        db.execute(text("SELECT setval('patient_code_seq', :pval, true)"), {"pval": max_p_num})
-        db.execute(text("SELECT setval('booking_ref_seq', :bval, true)"), {"bval": max_b_num})
+        db.execute(
+            text("SELECT setval('patient_code_seq', :pval, true)"), {"pval": max_p_num}
+        )
+        db.execute(
+            text("SELECT setval('booking_ref_seq', :bval, true)"), {"bval": max_b_num}
+        )
 
     return SeedStats(
         users=len(users_raw),

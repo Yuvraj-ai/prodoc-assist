@@ -13,6 +13,6 @@ if str(ROOT) not in sys.path:
 os.environ.setdefault("APP_ENV", "test")
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def anyio_backend() -> str:
     return "asyncio"

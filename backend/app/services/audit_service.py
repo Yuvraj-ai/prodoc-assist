@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
@@ -9,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.db.models import AuditEvent, User
 from backend.app.db.session import session_scope
+from backend.app.schemas.audit import AuditEventListResponse, AuditEventResponse
 
 IST = ZoneInfo("Asia/Kolkata")
 SCRUBBED_PII_KEYS = frozenset(
@@ -38,7 +38,6 @@ def record_audit_event(
     details: dict[str, Any] | None = None,
     db: Session | None = None,
 ) -> None:
-    """Persist an audit event. Denied events commit in an independent transaction so rollbacks never erase them."""
     clean_details = _sanitize_details(details)
     if db is not None and outcome == "allowed":
         db.add(
@@ -81,11 +80,11 @@ def list_audit_events(
     q: str | None = None,
     page: int = 1,
     page_size: int = 25,
-) -> dict[str, Any]:
-    stmt: Select[tuple[AuditEvent, User | None]] = (
-        select(AuditEvent, User)
-        .outerjoin(User, User.id == AuditEvent.user_id)
-    )
+) -> AuditEventListResponse:
+    stmt: Select[tuple[AuditEvent, User | None]] = select(
+        AuditEvent, User
+    ).outerjoin(User, User.id == AuditEvent.user_id)
+
     if outcome:
         stmt = stmt.where(AuditEvent.outcome == outcome)
     if via:
@@ -102,32 +101,33 @@ def list_audit_events(
             (AuditEvent.entity_id.ilike(needle)) | (AuditEvent.action.ilike(needle))
         )
 
-    count_stmt = select(func.count()).select_from(stmt.subquery())
-    total = int(db.scalar(count_stmt) or 0)
-
+    total = int(db.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
     rows = db.execute(
         stmt.order_by(desc(AuditEvent.created_at), desc(AuditEvent.id))
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()
 
-    items: list[dict[str, Any]] = []
-    for ev, usr in rows:
-        items.append(
-            {
-                "id": ev.id,
-                "user_id": ev.user_id,
-                "user_key": usr.key if usr else None,
-                "user_name": usr.name if usr else "Anonymous / Unauthenticated",
-                "actor_role": ev.actor_role or (usr.role if usr else None),
-                "action": ev.action,
-                "entity_type": ev.entity_type,
-                "entity_id": ev.entity_id,
-                "outcome": ev.outcome,
-                "via": ev.via,
-                "details": ev.details or {},
-                "created_at": ev.created_at.isoformat(),
-                "created_at_ist": ev.created_at.astimezone(IST).strftime("%Y-%m-%d %H:%M:%S IST"),
-            }
+    items = [
+        AuditEventResponse(
+            id=ev.id,
+            user_id=ev.user_id,
+            user_key=usr.key if usr else None,
+            user_name=usr.name if usr else "Anonymous / Unauthenticated",
+            actor_role=ev.actor_role or (usr.role if usr else None),
+            action=ev.action,
+            entity_type=ev.entity_type,
+            entity_id=ev.entity_id,
+            outcome=ev.outcome,  # type: ignore[arg-type]
+            via=ev.via,  # type: ignore[arg-type]
+            details=ev.details or {},
+            created_at=ev.created_at.isoformat(),
+            created_at_ist=ev.created_at.astimezone(IST).strftime(
+                "%Y-%m-%d %H:%M:%S IST"
+            ),
         )
-    return {"items": items, "total": total, "page": page, "page_size": page_size}
+        for ev, usr in rows
+    ]
+    return AuditEventListResponse(
+        items=items, total=total, page=page, page_size=page_size
+    )

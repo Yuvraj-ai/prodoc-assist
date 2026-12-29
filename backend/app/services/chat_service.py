@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any
 
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
@@ -9,11 +8,19 @@ from sqlalchemy.orm import Session
 from backend.app.core.errors import AppError
 from backend.app.db.models import ChatMessage, ChatSession, Patient
 from backend.app.policy import AuthenticatedUser
+from backend.app.schemas.chat import (
+    AssistantBlock,
+    AssistantCitation,
+    AssistantStepEvent,
+    ChatMessageResponse,
+    ChatSessionDetailResponse,
+    ChatSessionResponse,
+)
 
 
 def list_user_chat_sessions(
     db: Session, user: AuthenticatedUser, *, patient_code: str | None = None
-) -> list[dict[str, Any]]:
+) -> list[ChatSessionResponse]:
     stmt = (
         select(ChatSession, Patient.patient_code)
         .outerjoin(Patient, Patient.id == ChatSession.context_patient_id)
@@ -22,24 +29,22 @@ def list_user_chat_sessions(
     if patient_code and patient_code.strip():
         stmt = stmt.where(Patient.patient_code == patient_code.strip().upper())
 
-    rows = db.execute(
-        stmt.order_by(desc(ChatSession.updated_at)).limit(40)
-    ).all()
+    rows = db.execute(stmt.order_by(desc(ChatSession.updated_at)).limit(40)).all()
     return [
-        {
-            "id": str(sess.id),
-            "title": sess.title,
-            "context_patient_code": pcode,
-            "created_at": sess.created_at.isoformat(),
-            "updated_at": sess.updated_at.isoformat(),
-        }
+        ChatSessionResponse(
+            id=str(sess.id),
+            title=sess.title,
+            context_patient_code=pcode,
+            created_at=sess.created_at.isoformat(),
+            updated_at=sess.updated_at.isoformat(),
+        )
         for sess, pcode in rows
     ]
 
 
 def get_user_chat_session_detail(
     db: Session, user: AuthenticatedUser, session_id: uuid.UUID
-) -> dict[str, Any]:
+) -> ChatSessionDetailResponse:
     row = db.execute(
         select(ChatSession, Patient.patient_code)
         .outerjoin(Patient, Patient.id == ChatSession.context_patient_id)
@@ -55,29 +60,33 @@ def get_user_chat_session_detail(
         .order_by(ChatMessage.id.asc())
     ).all()
 
-    return {
-        "session": {
-            "id": str(sess.id),
-            "title": sess.title,
-            "context_patient_code": pcode,
-            "created_at": sess.created_at.isoformat(),
-            "updated_at": sess.updated_at.isoformat(),
-        },
-        "messages": [
-            {
-                "id": m.id,
-                "role": m.role,
-                "content": m.content,
-                "blocks": m.blocks or [],
-                "citations": m.citations or [],
-                "steps": m.steps or [],
-                "followups": m.followups or [],
-                "latency_ms": m.latency_ms,
-                "created_at": m.created_at.isoformat(),
-            }
+    return ChatSessionDetailResponse(
+        session=ChatSessionResponse(
+            id=str(sess.id),
+            title=sess.title,
+            context_patient_code=pcode,
+            created_at=sess.created_at.isoformat(),
+            updated_at=sess.updated_at.isoformat(),
+        ),
+        messages=[
+            ChatMessageResponse(
+                id=m.id,
+                role=m.role,  # type: ignore[arg-type]
+                content=m.content,
+                blocks=[AssistantBlock.model_validate(b) for b in (m.blocks or [])],
+                citations=[
+                    AssistantCitation.model_validate(c) for c in (m.citations or [])
+                ],
+                steps=[
+                    AssistantStepEvent.model_validate(s) for s in (m.steps or [])
+                ],
+                followups=list(m.followups or []),
+                latency_ms=m.latency_ms,
+                created_at=m.created_at.isoformat(),
+            )
             for m in msgs
         ],
-    }
+    )
 
 
 def delete_user_chat_session(

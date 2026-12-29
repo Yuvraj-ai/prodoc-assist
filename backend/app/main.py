@@ -19,7 +19,7 @@ def create_app() -> FastAPI:
     configure_logging()
     app = FastAPI(
         title="Prodoc AI Patient Management API",
-        version="1.0.0",
+        version="2.0.0",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",
     )
@@ -34,6 +34,11 @@ def create_app() -> FastAPI:
     app.include_router(documents_router)
     app.include_router(chat_router)
     app.include_router(audit_router)
+
+    @app.get("/v1/models", include_in_schema=False)
+    def silent_local_models_stub() -> dict[str, list[object]]:
+        return {"data": []}
+
     return app
 
 

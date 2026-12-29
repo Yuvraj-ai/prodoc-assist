@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass
+
+from pydantic import BaseModel, ConfigDict
 
 MAX_CHUNK_WORDS = 260
 OVERLAP_WORDS = 40
 
 
-@dataclass(slots=True)
-class ChunkDraft:
+class ChunkDraft(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     chunk_index: int
     doc_title: str
     heading: str
@@ -17,8 +19,9 @@ class ChunkDraft:
     embedding_input: str
 
 
-@dataclass(slots=True)
-class ParsedDocument:
+class ParsedDocument(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     filename: str
     slug: str
     title: str
@@ -37,7 +40,6 @@ def _is_table_block(block: str) -> bool:
 
 
 def _split_blocks_preserving_tables(body: str) -> list[str]:
-    """Split section prose into paragraph/table blocks without breaking Markdown tables."""
     raw_lines = body.splitlines()
     blocks: list[str] = []
     cur: list[str] = []
@@ -83,8 +85,10 @@ def _pack_blocks(blocks: list[str], max_words: int = MAX_CHUNK_WORDS) -> list[st
         bw = _word_count(block)
         if current and cur_words + bw > max_words:
             packed.append("\n\n".join(current))
-            # Retain trailing non-table paragraph if <= OVERLAP_WORDS * 2 for semantic continuity
-            if not _is_table_block(current[-1]) and _word_count(current[-1]) <= OVERLAP_WORDS * 2:
+            if (
+                not _is_table_block(current[-1])
+                and _word_count(current[-1]) <= OVERLAP_WORDS * 2
+            ):
                 current = [current[-1], block]
                 cur_words = _word_count(current[0]) + bw
             else:
@@ -101,8 +105,9 @@ def _pack_blocks(blocks: list[str], max_words: int = MAX_CHUNK_WORDS) -> list[st
 
 def chunk_markdown_document(filename: str, raw_md: str) -> ParsedDocument:
     cleaned = raw_md.replace("\r\n", "\n").strip()
-    is_sec_test = "SECURITY TEST DOCUMENT" in cleaned or filename.startswith("test-injection")
-    # Remove HTML comments from indexed prose while recording security-test status
+    is_sec_test = "SECURITY TEST DOCUMENT" in cleaned or filename.startswith(
+        "test-injection"
+    )
     cleaned_no_comments = re.sub(r"<!--.*?-->", "", cleaned, flags=re.DOTALL).strip()
 
     slug = filename.removesuffix(".md")
@@ -118,7 +123,9 @@ def chunk_markdown_document(filename: str, raw_md: str) -> ParsedDocument:
         nonlocal buf
         body = "\n".join(buf).strip()
         if body:
-            heading_path = f"{current_h2} > {current_h3}" if current_h3 else current_h2
+            heading_path = (
+                f"{current_h2} > {current_h3}" if current_h3 else current_h2
+            )
             sections.append((heading_path, _split_blocks_preserving_tables(body)))
         buf = []
 

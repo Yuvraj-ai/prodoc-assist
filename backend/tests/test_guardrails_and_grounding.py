@@ -87,6 +87,9 @@ async def test_pii_redaction_extra_tool_args_taint_pivot_numeric_repair_and_zero
         provider=fake_pii,
     )
     assert res1.outcome == "answer"
+    # Verify NO trailing system message after index 0 (which breaks Sarvam v2 chat template after tool messages!)
+    for call_msgs in fake_pii.recorded_messages:
+        assert all(m["role"] != "system" for m in call_msgs[1:])
     # Verify NO phone/email/address ever entered FakeProvider's recorded LLM messages!
     serialized_llm_inputs = json.dumps(fake_pii.recorded_messages)
     assert "+91 00000 00005" not in serialized_llm_inputs

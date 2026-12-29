@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import desc, exists, func, or_, select
@@ -19,7 +19,12 @@ from backend.app.policy import (
     require_can_mutate_patient,
 )
 from backend.app.schemas.domain import (
+    AppointmentResponse,
+    ClinicianSummaryResponse,
     PatientCreateRequest,
+    PatientDetailResponse,
+    PatientListResponse,
+    PatientSummaryResponse,
     PatientUpdateRequest,
     compute_age_years,
 )
@@ -28,14 +33,8 @@ from backend.app.services.audit_service import record_audit_event
 IST = ZoneInfo("Asia/Kolkata")
 
 
-def serialize_clinician_summary(clinician: User) -> dict[str, Any]:
-    return {
-        "id": clinician.id,
-        "key": clinician.key,
-        "name": clinician.name,
-        "specialty": clinician.specialty,
-        "room_number": clinician.room_number,
-    }
+def serialize_clinician_summary(clinician: User) -> ClinicianSummaryResponse:
+    return ClinicianSummaryResponse.model_validate(clinician)
 
 
 def serialize_appointment_item(
@@ -45,41 +44,43 @@ def serialize_appointment_item(
     patient: Patient | None = None,
     clinician: User | None = None,
     now_utc: datetime | None = None,
-) -> dict[str, Any]:
+) -> AppointmentResponse:
     eff_now = now_utc or datetime.now(timezone.utc)
     pat = patient or appt.patient
     clin = clinician or appt.clinician
     start_ist = appt.start_at.astimezone(IST)
     hours_until = (appt.start_at - eff_now).total_seconds() / 3600.0
-    late_fee_applies = appt.status in ("scheduled", "checked_in") and 0 < hours_until < 24.0
+    late_fee_applies = (
+        appt.status in ("scheduled", "checked_in") and 0 < hours_until < 24.0
+    )
 
-    return {
-        "id": appt.id,
-        "booking_ref": appt.booking_ref,
-        "patient_id": pat.id,
-        "patient_code": pat.patient_code,
-        "patient_name": pat.name,
-        "patient_age": compute_age_years(pat.dob),
-        "patient_gender": pat.gender,
-        "patient_allergies": list(pat.allergies or []),
-        "clinician_id": clin.id,
-        "clinician_key": clin.key,
-        "clinician_name": clin.name,
-        "clinician_specialty": clin.specialty,
-        "room_number": clin.room_number,
-        "start_at": appt.start_at.isoformat(),
-        "date_ist": start_ist.strftime("%Y-%m-%d"),
-        "time_ist": start_ist.strftime("%H:%M"),
-        "start_at_ist_label": start_ist.strftime("%d %b %Y, %H:%M IST"),
-        "duration_minutes": appt.duration_minutes,
-        "visit_type": appt.visit_type,
-        "reason": appt.reason,
-        "status": appt.status,
-        "cancelled_reason": appt.cancelled_reason,
-        "visit_summary": appt.visit_summary,
-        "late_cancellation_fee_applies": late_fee_applies,
-        "allowed_actions": allowed_appointment_actions(user, appt, eff_now),
-    }
+    return AppointmentResponse(
+        id=appt.id,
+        booking_ref=appt.booking_ref,
+        patient_id=pat.id,
+        patient_code=pat.patient_code,
+        patient_name=pat.name,
+        patient_age=compute_age_years(pat.dob),
+        patient_gender=pat.gender,  # type: ignore[arg-type]
+        patient_allergies=list(pat.allergies or []),
+        clinician_id=clin.id,
+        clinician_key=clin.key,
+        clinician_name=clin.name,
+        clinician_specialty=clin.specialty,
+        room_number=clin.room_number,
+        start_at=appt.start_at.isoformat(),
+        date_ist=start_ist.strftime("%Y-%m-%d"),
+        time_ist=start_ist.strftime("%H:%M"),
+        start_at_ist_label=start_ist.strftime("%d %b %Y, %H:%M IST"),
+        duration_minutes=appt.duration_minutes,
+        visit_type=appt.visit_type,  # type: ignore[arg-type]
+        reason=appt.reason,
+        status=appt.status,  # type: ignore[arg-type]
+        cancelled_reason=appt.cancelled_reason,
+        visit_summary=appt.visit_summary,
+        late_cancellation_fee_applies=late_fee_applies,
+        allowed_actions=allowed_appointment_actions(user, appt, eff_now),
+    )
 
 
 def _compute_is_shared_care(db: Session, pat: Patient, user: AuthenticatedUser) -> bool:
@@ -106,7 +107,7 @@ def serialize_patient_summary(
     now_utc: datetime | None = None,
     preloaded_next_appt: dict[int, datetime | None] | None = None,
     preloaded_shared_ids: set[int] | None = None,
-) -> dict[str, Any]:
+) -> PatientSummaryResponse:
     eff_now = now_utc or datetime.now(timezone.utc)
     age = compute_age_years(pat.dob)
     if preloaded_next_appt is not None:
@@ -133,33 +134,33 @@ def serialize_patient_summary(
     else:
         is_shared = _compute_is_shared_care(db, pat, user)
 
-    return {
-        "id": pat.id,
-        "patient_code": pat.patient_code,
-        "name": pat.name,
-        "dob": pat.dob.isoformat(),
-        "age": age,
-        "is_minor": age < 18,
-        "gender": pat.gender,
-        "blood_group": pat.blood_group,
-        "phone": pat.phone,
-        "email": pat.email,
-        "address": pat.address,
-        "emergency_contact_name": pat.emergency_contact_name,
-        "emergency_contact_phone": pat.emergency_contact_phone,
-        "guardian_name": pat.guardian_name,
-        "allergies": list(pat.allergies or []),
-        "chronic_tags": list(pat.chronic_tags or []),
-        "insurance_provider": pat.insurance_provider,
-        "primary_clinician": serialize_clinician_summary(pat.primary_clinician),
-        "is_shared_care": is_shared,
-        "next_appointment_at": next_appt_dt.isoformat() if next_appt_dt else None,
-        "next_appointment_ist": (
+    return PatientSummaryResponse(
+        id=pat.id,
+        patient_code=pat.patient_code,
+        name=pat.name,
+        dob=pat.dob.isoformat(),
+        age=age,
+        is_minor=age < 18,
+        gender=pat.gender,  # type: ignore[arg-type]
+        blood_group=pat.blood_group,  # type: ignore[arg-type]
+        phone=pat.phone,
+        email=pat.email,
+        address=pat.address,
+        emergency_contact_name=pat.emergency_contact_name,
+        emergency_contact_phone=pat.emergency_contact_phone,
+        guardian_name=pat.guardian_name,
+        allergies=list(pat.allergies or []),
+        chronic_tags=list(pat.chronic_tags or []),
+        insurance_provider=pat.insurance_provider,
+        primary_clinician=serialize_clinician_summary(pat.primary_clinician),
+        is_shared_care=is_shared,
+        next_appointment_at=next_appt_dt.isoformat() if next_appt_dt else None,
+        next_appointment_ist=(
             next_appt_dt.astimezone(IST).strftime("%d %b %Y, %H:%M IST")
             if next_appt_dt
             else None
         ),
-    }
+    )
 
 
 def list_patients(
@@ -172,7 +173,7 @@ def list_patients(
     page: int = 1,
     page_size: int = 15,
     via: Literal["ui", "assistant"] = "ui",
-) -> dict[str, Any]:
+) -> PatientListResponse:
     check_clinician_filter_allowed(
         user, primary_clinician, db=db, via=via, action="patient.list"
     )
@@ -255,7 +256,9 @@ def list_patients(
         )
         for pat in rows
     ]
-    return {"items": items, "total": total, "page": page, "page_size": page_size}
+    return PatientListResponse(
+        items=items, total=total, page=page, page_size=page_size
+    )
 
 
 def get_patient_detail(
@@ -264,11 +267,10 @@ def get_patient_detail(
     patient_code: str,
     *,
     via: Literal["ui", "assistant"] = "ui",
-) -> dict[str, Any]:
+) -> PatientDetailResponse:
     pat = get_permitted_patient_or_raise(
         db, user, patient_code, action="patient.view", via=via
     )
-    # Scoped appointment timeline — strictly applies appointment_scope_expr(user)!
     appts = db.scalars(
         select(Appointment)
         .options(joinedload(Appointment.clinician))
@@ -277,9 +279,11 @@ def get_patient_detail(
     ).all()
 
     now_utc = datetime.now(timezone.utc)
-    data = serialize_patient_summary(db, pat, user, now_utc=now_utc)
-    data["appointments"] = [
-        serialize_appointment_item(a, user, patient=pat, clinician=a.clinician, now_utc=now_utc)
+    summary = serialize_patient_summary(db, pat, user, now_utc=now_utc)
+    appt_items = [
+        serialize_appointment_item(
+            a, user, patient=pat, clinician=a.clinician, now_utc=now_utc
+        )
         for a in appts
     ]
 
@@ -293,7 +297,10 @@ def get_patient_detail(
         via=via,
         db=db,
     )
-    return data
+    return PatientDetailResponse(
+        **summary.model_dump(),
+        appointments=appt_items,
+    )
 
 
 def _resolve_clinician_by_key(db: Session, clinician_key: str) -> User:
@@ -316,7 +323,7 @@ def _resolve_clinician_by_key(db: Session, clinician_key: str) -> User:
 
 def create_patient(
     db: Session, user: AuthenticatedUser, req: PatientCreateRequest
-) -> dict[str, Any]:
+) -> PatientDetailResponse:
     require_can_mutate_patient(user, action="patient.create", via="ui")
     clin = _resolve_clinician_by_key(db, req.primary_clinician_key)
 
@@ -347,7 +354,9 @@ def create_patient(
         guardian_name=req.guardian_name,
         allergies=req.allergies,
         chronic_tags=req.chronic_tags,
-        insurance_provider=req.insurance_provider.strip() if req.insurance_provider else None,
+        insurance_provider=(
+            req.insurance_provider.strip() if req.insurance_provider else None
+        ),
         primary_clinician_id=clin.id,
         created_by=user.id,
     )
@@ -374,7 +383,7 @@ def update_patient(
     user: AuthenticatedUser,
     patient_code: str,
     req: PatientUpdateRequest,
-) -> dict[str, Any]:
+) -> PatientDetailResponse:
     require_can_mutate_patient(
         user, action="patient.update", entity_id=patient_code.upper(), via="ui"
     )
@@ -383,7 +392,10 @@ def update_patient(
     )
 
     updates = req.model_dump(exclude_unset=True)
-    if "primary_clinician_key" in updates and updates["primary_clinician_key"] is not None:
+    if (
+        "primary_clinician_key" in updates
+        and updates["primary_clinician_key"] is not None
+    ):
         clin = _resolve_clinician_by_key(db, updates.pop("primary_clinician_key"))
         pat.primary_clinician_id = clin.id
 
@@ -394,7 +406,9 @@ def update_patient(
             val = val.strip()
         setattr(pat, field_name, val)
 
-    if compute_age_years(pat.dob) < 18 and (not pat.guardian_name or len(pat.guardian_name.strip()) < 2):
+    if compute_age_years(pat.dob) < 18 and (
+        not pat.guardian_name or len(pat.guardian_name.strip()) < 2
+    ):
         raise AppError(
             "VALIDATION_ERROR",
             "Guardian name is required for patients under 18 years of age.",

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -50,6 +50,141 @@ def _clean_tag_list(items: list[str]) -> list[str]:
                 raise ValueError("Each tag must be 80 characters or fewer.")
             out.append(s)
     return out
+
+
+class ClinicianSummaryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    key: str
+    name: str
+    specialty: str | None = None
+    room_number: str | None = None
+
+
+class AppointmentResponse(BaseModel):
+    id: int
+    booking_ref: str
+    patient_id: int
+    patient_code: str
+    patient_name: str
+    patient_age: int
+    patient_gender: GenderLiteral
+    patient_allergies: list[str] = Field(default_factory=list)
+    clinician_id: int
+    clinician_key: str
+    clinician_name: str
+    clinician_specialty: str | None = None
+    room_number: str | None = None
+    start_at: str
+    date_ist: str
+    time_ist: str
+    start_at_ist_label: str
+    duration_minutes: int = 30
+    visit_type: VisitTypeLiteral
+    reason: str
+    status: AppointmentStatusLiteral
+    cancelled_reason: str | None = None
+    visit_summary: str | None = None
+    late_cancellation_fee_applies: bool = False
+    allowed_actions: list[AppointmentStatusLiteral] = Field(default_factory=list)
+
+
+class AppointmentListResponse(BaseModel):
+    items: list[AppointmentResponse]
+    total: int
+    page: int
+    page_size: int
+
+
+class PatientSummaryResponse(BaseModel):
+    id: int
+    patient_code: str
+    name: str
+    dob: str
+    age: int
+    is_minor: bool
+    gender: GenderLiteral
+    blood_group: BloodGroupLiteral | None = None
+    phone: str
+    email: str | None = None
+    address: str
+    emergency_contact_name: str
+    emergency_contact_phone: str
+    guardian_name: str | None = None
+    allergies: list[str] = Field(default_factory=list)
+    chronic_tags: list[str] = Field(default_factory=list)
+    insurance_provider: str | None = None
+    primary_clinician: ClinicianSummaryResponse
+    is_shared_care: bool = False
+    next_appointment_at: str | None = None
+    next_appointment_ist: str | None = None
+
+
+class PatientDetailResponse(PatientSummaryResponse):
+    appointments: list[AppointmentResponse] = Field(default_factory=list)
+
+
+class PatientListResponse(BaseModel):
+    items: list[PatientSummaryResponse]
+    total: int
+    page: int
+    page_size: int
+
+
+class PatientRedactedForLLM(BaseModel):
+    """PII-redacted Pydantic projection sent to the LLM (strips phone, email, address, emergency_contact_phone)."""
+
+    patient_code: str
+    name: str
+    dob: str
+    age: int
+    is_minor: bool
+    gender: GenderLiteral
+    blood_group: str | None = None
+    guardian_name: str | None = None
+    allergies: list[str] = Field(default_factory=list)
+    chronic_tags: list[str] = Field(default_factory=list)
+    insurance_provider: str | None = None
+    primary_clinician: str
+    primary_clinician_key: str
+    is_shared_care: bool = False
+    next_appointment_ist: str | None = None
+    last_completed_visit_summary: str | None = None
+    contact_displayed_in_patient_card: bool = True
+
+
+class SlotCellResponse(BaseModel):
+    time_ist: str
+    start_at_utc: str
+    state: Literal["available", "booked", "past", "unavailable"]
+
+
+class ClinicianSlotsResponse(BaseModel):
+    date: str
+    clinician: ClinicianSummaryResponse
+    slots: list[SlotCellResponse]
+
+
+class StatusCountItem(BaseModel):
+    status: AppointmentStatusLiteral
+    count: int
+
+
+class VisitMixItem(BaseModel):
+    visit_type: VisitTypeLiteral
+    count: int
+
+
+class DashboardSummaryResponse(BaseModel):
+    mode: Literal["clinic_flow", "provider_day_sheet"]
+    date: str
+    window: str
+    kpis: dict[str, int]
+    today_schedule: list[AppointmentResponse]
+    status_distribution: list[StatusCountItem]
+    visit_mix: list[VisitMixItem] | None = None
+    load_series: list[dict[str, Any]]
 
 
 class PatientCreateRequest(BaseModel):

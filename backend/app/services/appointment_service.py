@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Any, Literal
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -21,7 +21,11 @@ from backend.app.policy import (
 )
 from backend.app.schemas.domain import (
     AppointmentCreateRequest,
+    AppointmentListResponse,
+    AppointmentResponse,
     AppointmentStatusRequest,
+    ClinicianSlotsResponse,
+    SlotCellResponse,
 )
 from backend.app.services.audit_service import record_audit_event
 from backend.app.services.patient_service import (
@@ -60,7 +64,7 @@ def get_clinician_slots(
     clinician_key: str,
     slot_date: date,
     via: Literal["ui", "assistant"] = "ui",
-) -> dict[str, Any]:
+) -> ClinicianSlotsResponse:
     check_clinician_filter_allowed(
         user, clinician_key, db=db, via=via, action="appointment.slots"
     )
@@ -70,8 +74,12 @@ def get_clinician_slots(
     today_ist = now_utc.astimezone(IST).date()
     max_date_ist = today_ist + timedelta(days=30)
 
-    day_start_utc = datetime.combine(slot_date, time(0, 0), tzinfo=IST).astimezone(timezone.utc)
-    day_end_utc = datetime.combine(slot_date, time(23, 59, 59), tzinfo=IST).astimezone(timezone.utc)
+    day_start_utc = datetime.combine(slot_date, time(0, 0), tzinfo=IST).astimezone(
+        timezone.utc
+    )
+    day_end_utc = datetime.combine(slot_date, time(23, 59, 59), tzinfo=IST).astimezone(
+        timezone.utc
+    )
 
     booked_starts = set(
         db.scalars(
@@ -84,30 +92,32 @@ def get_clinician_slots(
         ).all()
     )
 
-    slots_out: list[dict[str, Any]] = []
+    slots_out: list[SlotCellResponse] = []
     for label in DAILY_SLOTS_IST:
         hh, mm = map(int, label.split(":"))
         slot_ist = datetime.combine(slot_date, time(hh, mm), tzinfo=IST)
         slot_utc = slot_ist.astimezone(timezone.utc)
         if slot_utc <= now_utc or slot_date > max_date_ist:
-            state = "past" if slot_utc <= now_utc else "unavailable"
+            state: Literal["available", "booked", "past", "unavailable"] = (
+                "past" if slot_utc <= now_utc else "unavailable"
+            )
         elif slot_utc in booked_starts:
             state = "booked"
         else:
             state = "available"
         slots_out.append(
-            {
-                "time_ist": label,
-                "start_at_utc": slot_utc.isoformat(),
-                "state": state,
-            }
+            SlotCellResponse(
+                time_ist=label,
+                start_at_utc=slot_utc.isoformat(),
+                state=state,
+            )
         )
 
-    return {
-        "date": slot_date.isoformat(),
-        "clinician": serialize_clinician_summary(clin),
-        "slots": slots_out,
-    }
+    return ClinicianSlotsResponse(
+        date=slot_date.isoformat(),
+        clinician=serialize_clinician_summary(clin),
+        slots=slots_out,
+    )
 
 
 def list_appointments(
@@ -124,7 +134,7 @@ def list_appointments(
     page: int = 1,
     page_size: int = 20,
     via: Literal["ui", "assistant"] = "ui",
-) -> dict[str, Any]:
+) -> AppointmentListResponse:
     check_clinician_filter_allowed(
         user, clinician_key, db=db, via=via, action="appointment.list"
     )
@@ -138,10 +148,14 @@ def list_appointments(
     )
 
     if date_from is not None:
-        start_utc = datetime.combine(date_from, time(0, 0), tzinfo=IST).astimezone(timezone.utc)
+        start_utc = datetime.combine(date_from, time(0, 0), tzinfo=IST).astimezone(
+            timezone.utc
+        )
         stmt = stmt.where(Appointment.start_at >= start_utc)
     if date_to is not None:
-        end_utc = datetime.combine(date_to, time(23, 59, 59), tzinfo=IST).astimezone(timezone.utc)
+        end_utc = datetime.combine(date_to, time(23, 59, 59), tzinfo=IST).astimezone(
+            timezone.utc
+        )
         stmt = stmt.where(Appointment.start_at <= end_utc)
     if status and status.strip():
         stmt = stmt.where(Appointment.status == status.strip())
@@ -165,13 +179,19 @@ def list_appointments(
 
     now_utc = datetime.now(timezone.utc)
     items = [
-        serialize_appointment_item(a, user, patient=a.patient, clinician=a.clinician, now_utc=now_utc)
+        serialize_appointment_item(
+            a, user, patient=a.patient, clinician=a.clinician, now_utc=now_utc
+        )
         for a in rows
     ]
-    return {"items": items, "total": total, "page": page, "page_size": page_size}
+    return AppointmentListResponse(
+        items=items, total=total, page=page, page_size=page_size
+    )
 
 
-def validate_booking_slot_window(date_ist: date, time_ist: str, now_utc: datetime | None = None) -> datetime:
+def validate_booking_slot_window(
+    date_ist: date, time_ist: str, now_utc: datetime | None = None
+) -> datetime:
     eff_now = now_utc or datetime.now(timezone.utc)
     today_ist = eff_now.astimezone(IST).date()
     max_date_ist = today_ist + timedelta(days=30)
@@ -203,7 +223,7 @@ def create_appointment(
     req: AppointmentCreateRequest,
     *,
     via: Literal["ui", "assistant"] = "ui",
-) -> dict[str, Any]:
+) -> AppointmentResponse:
     clin = _resolve_active_clinician(db, req.clinician_key)
     require_can_create_appointment(
         user, clin.id, target_clinician_key=clin.key, via=via
@@ -257,7 +277,7 @@ def transition_appointment_status(
     req: AppointmentStatusRequest,
     *,
     via: Literal["ui", "assistant"] = "ui",
-) -> dict[str, Any]:
+) -> AppointmentResponse:
     appt = get_permitted_appointment_or_raise(
         db,
         user,
@@ -341,7 +361,13 @@ def transition_appointment_status(
         entity_id=appt.booking_ref,
         outcome="allowed",
         via=via,
-        details={"from": prev_status, "to": req.status, "patient_code": pat.patient_code},
+        details={
+            "from": prev_status,
+            "to": req.status,
+            "patient_code": pat.patient_code,
+        },
         db=db,
     )
-    return serialize_appointment_item(appt, user, patient=pat, clinician=clin, now_utc=now_utc)
+    return serialize_appointment_item(
+        appt, user, patient=pat, clinician=clin, now_utc=now_utc
+    )

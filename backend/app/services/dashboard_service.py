@@ -13,10 +13,29 @@ from backend.app.policy import (
     appointment_scope_expr,
     patient_scope_expr,
 )
+from backend.app.schemas.domain import (
+    AppointmentStatusLiteral,
+    DashboardSummaryResponse,
+    StatusCountItem,
+    VisitMixItem,
+    VisitTypeLiteral,
+)
 from backend.app.services.patient_service import serialize_appointment_item
 
 IST = ZoneInfo("Asia/Kolkata")
 SLOTS_PER_CLINICIAN_DAY = 18
+ALL_STATUSES: tuple[AppointmentStatusLiteral, ...] = (
+    "scheduled",
+    "checked_in",
+    "completed",
+    "cancelled",
+    "no_show",
+)
+ALL_VISIT_TYPES: tuple[VisitTypeLiteral, ...] = (
+    "new_consultation",
+    "follow_up",
+    "routine_review",
+)
 
 
 def get_dashboard_summary(
@@ -25,12 +44,16 @@ def get_dashboard_summary(
     *,
     target_date: date | None = None,
     window: str = "7d",
-) -> dict[str, Any]:
+) -> DashboardSummaryResponse:
     now_utc = datetime.now(timezone.utc)
     today_ist = target_date or now_utc.astimezone(IST).date()
 
-    day_start_utc = datetime.combine(today_ist, time(0, 0), tzinfo=IST).astimezone(timezone.utc)
-    day_end_utc = datetime.combine(today_ist, time(23, 59, 59), tzinfo=IST).astimezone(timezone.utc)
+    day_start_utc = datetime.combine(today_ist, time(0, 0), tzinfo=IST).astimezone(
+        timezone.utc
+    )
+    day_end_utc = datetime.combine(today_ist, time(23, 59, 59), tzinfo=IST).astimezone(
+        timezone.utc
+    )
 
     today_rows = db.scalars(
         select(Appointment)
@@ -91,8 +114,8 @@ def get_dashboard_summary(
         ).all()
     )
     status_distribution = [
-        {"status": st, "count": int(status_counts_raw.get(st, 0))}
-        for st in ("scheduled", "checked_in", "completed", "cancelled", "no_show")
+        StatusCountItem(status=st, count=int(status_counts_raw.get(st, 0)))
+        for st in ALL_STATUSES
     ]
 
     if user.role in ("admin", "front_desk"):
@@ -120,11 +143,11 @@ def get_dashboard_summary(
                     "capacity": SLOTS_PER_CLINICIAN_DAY,
                 }
             )
-        return {
-            "mode": "clinic_flow",
-            "date": today_ist.isoformat(),
-            "window": window,
-            "kpis": {
+        return DashboardSummaryResponse(
+            mode="clinic_flow",
+            date=today_ist.isoformat(),
+            window=window,
+            kpis={
                 "today_total": today_total,
                 "waiting_or_checked_in": checked_in_count,
                 "scheduled_upcoming_today": scheduled_count,
@@ -132,16 +155,19 @@ def get_dashboard_summary(
                 "cancelled_or_no_show_today": cancelled_or_no_show,
                 "total_permitted_patients": total_permitted_patients,
             },
-            "today_schedule": today_schedule,
-            "status_distribution": status_distribution,
-            "load_series": load_series,
-        }
+            today_schedule=today_schedule,
+            status_distribution=status_distribution,
+            load_series=load_series,
+        )
 
-    # Clinician mode: Provider Day Sheet (strictly own 7-day daily schedule + own visit mix)
     week_start_date = today_ist - timedelta(days=1)
     week_end_date = today_ist + timedelta(days=5)
-    w_start_utc = datetime.combine(week_start_date, time(0, 0), tzinfo=IST).astimezone(timezone.utc)
-    w_end_utc = datetime.combine(week_end_date, time(23, 59, 59), tzinfo=IST).astimezone(timezone.utc)
+    w_start_utc = datetime.combine(
+        week_start_date, time(0, 0), tzinfo=IST
+    ).astimezone(timezone.utc)
+    w_end_utc = datetime.combine(
+        week_end_date, time(23, 59, 59), tzinfo=IST
+    ).astimezone(timezone.utc)
 
     own_week_rows = db.scalars(
         select(Appointment).where(
@@ -166,7 +192,9 @@ def get_dashboard_summary(
             {
                 "date": d.isoformat(),
                 "label": d.strftime("%a %d"),
-                "scheduled": sum(1 for a in items if a.status in ("scheduled", "checked_in")),
+                "scheduled": sum(
+                    1 for a in items if a.status in ("scheduled", "checked_in")
+                ),
                 "completed": sum(1 for a in items if a.status == "completed"),
                 "cancelled_or_no_show": sum(
                     1 for a in items if a.status in ("cancelled", "no_show")
@@ -189,15 +217,15 @@ def get_dashboard_summary(
         ).all()
     )
     visit_mix = [
-        {"visit_type": vt, "count": int(visit_mix_raw.get(vt, 0))}
-        for vt in ("new_consultation", "follow_up", "routine_review")
+        VisitMixItem(visit_type=vt, count=int(visit_mix_raw.get(vt, 0)))
+        for vt in ALL_VISIT_TYPES
     ]
 
-    return {
-        "mode": "provider_day_sheet",
-        "date": today_ist.isoformat(),
-        "window": window,
-        "kpis": {
+    return DashboardSummaryResponse(
+        mode="provider_day_sheet",
+        date=today_ist.isoformat(),
+        window=window,
+        kpis={
             "ready_checked_in_now": checked_in_count,
             "remaining_scheduled_today": scheduled_count,
             "completed_today": completed_count,
@@ -205,8 +233,8 @@ def get_dashboard_summary(
             "allergy_alerts_today": allergy_alerts_today,
             "total_permitted_patients": total_permitted_patients,
         },
-        "today_schedule": today_schedule,
-        "status_distribution": status_distribution,
-        "visit_mix": visit_mix,
-        "load_series": daily_series,
-    }
+        today_schedule=today_schedule,
+        status_distribution=status_distribution,
+        visit_mix=visit_mix,
+        load_series=daily_series,
+    )

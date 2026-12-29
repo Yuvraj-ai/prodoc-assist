@@ -3,56 +3,57 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from backend.app.policy import AuthenticatedUser
+from backend.app.schemas.chat import AssistantBlock
 
 
 def build_notice_block(
     kind: Literal["denied", "unsupported", "degraded", "info"],
     title: str,
     message: str,
-) -> dict[str, Any]:
-    return {
-        "type": "notice",
-        "data": {"kind": kind, "title": title, "message": message},
-    }
+) -> AssistantBlock:
+    return AssistantBlock(
+        type="notice",
+        data={"kind": kind, "title": title, "message": message},
+    )
 
 
-def build_patient_card_block(patient_data: dict[str, Any]) -> dict[str, Any]:
-    return {"type": "patient_card", "data": patient_data}
+def build_patient_card_block(patient_data: dict[str, Any]) -> AssistantBlock:
+    return AssistantBlock(type="patient_card", data=patient_data)
 
 
-def build_patient_list_block(patients: list[dict[str, Any]]) -> dict[str, Any]:
-    return {"type": "patient_list", "data": {"items": patients}}
+def build_patient_list_block(patients: list[dict[str, Any]]) -> AssistantBlock:
+    return AssistantBlock(type="patient_list", data={"items": patients})
 
 
 def build_appointment_timeline_block(
     patient_code: str, patient_name: str, appointments: list[dict[str, Any]]
-) -> dict[str, Any]:
-    return {
-        "type": "appointment_timeline",
-        "data": {
+) -> AssistantBlock:
+    return AssistantBlock(
+        type="appointment_timeline",
+        data={
             "patient_code": patient_code,
             "patient_name": patient_name,
             "items": appointments,
         },
-    }
+    )
 
 
-def build_slot_availability_block(slot_payload: dict[str, Any]) -> dict[str, Any]:
-    return {"type": "slot_availability", "data": slot_payload}
+def build_slot_availability_block(slot_payload: dict[str, Any]) -> AssistantBlock:
+    return AssistantBlock(type="slot_availability", data=slot_payload)
 
 
-def build_status_chart_block(summary_payload: dict[str, Any]) -> dict[str, Any]:
-    return {"type": "status_chart", "data": summary_payload}
+def build_status_chart_block(summary_payload: dict[str, Any]) -> AssistantBlock:
+    return AssistantBlock(type="status_chart", data=summary_payload)
 
 
 def build_confirmation_card_block(
     kind: Literal["book_appointment", "cancel_appointment"],
     summary: dict[str, Any],
-) -> dict[str, Any]:
-    return {
-        "type": "confirmation_card",
-        "data": {"kind": kind, **summary},
-    }
+) -> AssistantBlock:
+    return AssistantBlock(
+        type="confirmation_card",
+        data={"kind": kind, **summary},
+    )
 
 
 def generate_role_safe_followups(
@@ -62,7 +63,6 @@ def generate_role_safe_followups(
     outcome_kind: str,
     last_patient_code: str | None = None,
 ) -> list[str]:
-    """Deterministic backend follow-up generator — never suggests an action outside user's role."""
     if outcome_kind == "denied":
         if user.role == "clinician":
             return [
