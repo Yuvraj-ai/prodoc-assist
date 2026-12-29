@@ -3,11 +3,14 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { AppShell } from "./components/layout/AppShell";
 import { FullScreenLoader } from "./components/ui/MotionAndLoaders";
+import { AskAiPill } from "./components/assistant/AskAiPill";
+import { AssistantWorkspace } from "./components/assistant/AssistantWorkspace";
 import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { PatientsPage } from "./pages/PatientsPage";
 import { PatientDetailPage } from "./pages/PatientDetailPage";
 import { AppointmentsPage } from "./pages/AppointmentsPage";
+import { AssistantPage } from "./pages/AssistantPage";
 import { AuditPage } from "./pages/AuditPage";
 
 function ProtectedLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +21,18 @@ function ProtectedLayout({ children }: { children: React.ReactNode }) {
   if (!session) {
     return <Navigate to="/login" replace />;
   }
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AppShell
+      floatingAssistant={
+        <>
+          <AskAiPill />
+          <AssistantWorkspace embeddedPage={false} />
+        </>
+      }
+    >
+      {children}
+    </AppShell>
+  );
 }
 
 export function App() {
@@ -58,6 +72,14 @@ export function App() {
         element={
           <ProtectedLayout>
             <AppointmentsPage />
+          </ProtectedLayout>
+        }
+      />
+      <Route
+        path="/assistant"
+        element={
+          <ProtectedLayout>
+            <AssistantPage />
           </ProtectedLayout>
         }
       />
