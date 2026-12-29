@@ -3,24 +3,40 @@
     "key": "admin",
     "name": "Nisha Raghavan",
     "email": "nisha.raghavan@example.com",
-    "role": "admin"
+    "role": "admin",
+    "specialty": null,
+    "room_number": null
   },
   {
     "key": "front_desk",
     "name": "Amit Solanki",
     "email": "amit.solanki@example.com",
-    "role": "front_desk"
+    "role": "front_desk",
+    "specialty": null,
+    "room_number": "Reception Desk 1"
   },
   {
     "key": "dr_a",
     "name": "Dr. Aruna Bhatt",
     "email": "aruna.bhatt@example.com",
-    "role": "clinician"
+    "role": "clinician",
+    "specialty": "General Medicine",
+    "room_number": "Room 101"
   },
   {
     "key": "dr_b",
     "name": "Dr. Balaji Raman",
     "email": "balaji.raman@example.com",
-    "role": "clinician"
+    "role": "clinician",
+    "specialty": "Internal Medicine",
+    "room_number": "Room 102"
+  },
+  {
+    "key": "dr_c",
+    "name": "Dr. Chitra Menon",
+    "email": "chitra.menon@example.com",
+    "role": "clinician",
+    "specialty": "Pediatrics",
+    "room_number": "Room 103"
   }
 ]
