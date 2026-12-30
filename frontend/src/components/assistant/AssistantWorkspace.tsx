@@ -667,16 +667,22 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     </div>
   );
 
+  const isReaderOpen = Boolean(selectedCitation || selectedHandbookSlug);
+
   const windowBody = (
     <div
-      className={`flex bg-surface overflow-hidden ${
+      className={`relative flex bg-surface overflow-hidden ${
         embeddedPage
           ? "w-full h-full flex-1 border-0 rounded-none"
           : "w-[min(1620px,95vw)] h-[91dvh] border border-line rounded-[24px] shadow-drawer animate-scale-in"
       }`}
     >
       {/* Left Sidebar (Chats | Handbook Segmented Rail) */}
-      <div className="hidden md:flex md:w-[272px] flex-col border-r border-line bg-surface p-4 justify-between shrink-0">
+      <div
+        className={`hidden md:flex ${
+          isReaderOpen ? "md:w-[236px]" : "md:w-[268px]"
+        } flex-col border-r border-line bg-surface p-4 justify-between shrink-0 transition-[width] duration-200`}
+      >
         <div className="space-y-3.5 min-h-0 flex flex-col flex-1">
           <div className="px-1 pt-0.5">
             <ProdocLogo subtitle="AI" />

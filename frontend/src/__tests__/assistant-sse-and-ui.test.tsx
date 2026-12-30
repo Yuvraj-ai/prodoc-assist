@@ -478,4 +478,76 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
     ).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
+
+  it("keeps chat window visible side-by-side when opening Handbook and Escape closes only Handbook, not the chat modal", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        const u = String(url);
+        if (u.endsWith("/api/documents")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              {
+                slug: "records-and-privacy",
+                filename: "records-and-privacy.md",
+                title: "Records and Privacy",
+              },
+            ],
+          };
+        }
+        if (u.includes("/api/documents/records-and-privacy")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              slug: "records-and-privacy",
+              filename: "records-and-privacy.md",
+              title: "Records and Privacy",
+              chunks: [
+                {
+                  id: 1,
+                  chunk_index: 0,
+                  heading: "Record retention",
+                  content: "Records are retained for **7 years**.",
+                },
+              ],
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => [] };
+      })
+    );
+
+    const { container } = wrap(
+      <div>
+        <AskAiPill />
+        <AssistantWorkspace embeddedPage={false} />
+      </div>
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /Open Prodoc AI Assistant/i })
+    );
+    expect(await screen.findByText(/Welcome back, Aruna/i)).toBeInTheDocument();
+
+    // Open Handbook tab -> click "Records and Privacy"
+    await user.click(screen.getByRole("button", { name: /^Handbook$/i }));
+    await user.click(await screen.findByText("Records and Privacy"));
+
+    expect(await screen.findByText("7 years")).toBeInTheDocument();
+    // Must NOT render a z-[60] full-screen backdrop covering the chat window!
+    expect(container.querySelector(".z-\\[60\\]")).toBeNull();
+    // Chat pane remains simultaneously visible beside the handbook pane
+    expect(screen.getByText(/Welcome back, Aruna/i)).toBeInTheDocument();
+
+    // Pressing Escape closes ONLY the handbook reader — the chat modal MUST stay open!
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("7 years")).not.toBeInTheDocument();
+    expect(screen.getByText(/Welcome back, Aruna/i)).toBeInTheDocument();
+
+    vi.unstubAllGlobals();
+  });
 });
