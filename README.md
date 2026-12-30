@@ -15,7 +15,7 @@ A full-stack healthcare outpatient patient & appointment management web applicat
 | **Environment template** (variable names only, zero secrets) | [`.env.example`](.env.example) |
 | **Database schema & Alembic migration** | [`backend/migrations/versions/0001_initial_schema.py`](backend/migrations/versions/0001_initial_schema.py), [`backend/app/db/models.py`](backend/app/db/models.py) |
 | **Synthetic seed dataset & 14-doc clinic handbook** | [`seed_data/`](seed_data/), [`backend/seed/faq/`](backend/seed/faq/), [`backend/seed/seed.py`](backend/seed/seed.py) |
-| **Architecture note** (LLM, Hybrid RRF retrieval, 7 AI tools & RBAC) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| **Architecture note & Excalidraw diagram** (LLM, Hybrid RRF retrieval, 7 AI tools & RBAC) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/prodoc-ai-architecture.excalidraw`](docs/prodoc-ai-architecture.excalidraw) |
 | **Known limitations & trade-offs** | [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) |
 | **Backend & frontend automated tests** (`19` backend + `14` frontend) | [`backend/tests/`](backend/tests/), [`frontend/src/__tests__/`](frontend/src/__tests__/) |
 | **27-case grounding & safety evaluation benchmark (`27/27`)** | [`evals/questions.yaml`](evals/questions.yaml), [`evals/run.py`](evals/run.py), [`evals/RESULTS.md`](evals/RESULTS.md) |

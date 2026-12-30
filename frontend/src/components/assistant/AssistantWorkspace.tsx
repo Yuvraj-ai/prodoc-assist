@@ -38,7 +38,7 @@ import { AssistantBlocks } from "./AssistantBlocks";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { SourceInspectorDrawer } from "./SourceInspectorDrawer";
 import { ConfirmDestructiveModal } from "../ui/ConfirmDestructiveModal";
-import { InlineSpinner, ProdocLogo } from "../ui/MotionAndLoaders";
+import { InlineSpinner, ProdocLogo, SectionLoader } from "../ui/MotionAndLoaders";
 
 interface LiveTurnMessage {
   id: string;
@@ -83,6 +83,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
   const [sessionFilter, setSessionFilter] = useState("");
   const [sidebarTab, setSidebarTab] = useState<"chats" | "handbook">("chats");
   const [pinDropdownOpen, setPinDropdownOpen] = useState(false);
+  const [pinSearch, setPinSearch] = useState("");
   const [selectedCitation, setSelectedCitation] =
     useState<AssistantCitation | null>(null);
   const [selectedHandbookSlug, setSelectedHandbookSlug] = useState<
@@ -97,6 +98,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
   const [deleteTargetSession, setDeleteTargetSession] =
     useState<ChatSessionSummary | null>(null);
   const [isDeletingSession, setIsDeletingSession] = useState(false);
+  const [loadingSessionId, setLoadingSessionId] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
@@ -105,7 +107,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
 
   const shouldRender = embeddedPage || isOpen;
 
-  const { data: sessions = [], isFetched: sessionsFetched } = useQuery({
+  const { data: sessions = [] } = useQuery({
     queryKey: ["chat-sessions", userKey],
     queryFn: () => apiFetch<ChatSessionSummary[]>("/api/chat/sessions"),
     enabled: shouldRender && Boolean(userKey),
@@ -155,6 +157,19 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     scrollEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [messages, isStreaming]);
 
+  const prefetchSessionDetail = (sessionId: string) => {
+    if (!userKey) return;
+    void qc.prefetchQuery({
+      queryKey: ["chat-session-detail", userKey, sessionId],
+      queryFn: () =>
+        apiFetch<{
+          session: ChatSessionSummary;
+          messages: ChatMessageRecord[];
+        }>(`/api/chat/sessions/${sessionId}`),
+      staleTime: 60_000,
+    });
+  };
+
   const loadExistingSession = async (
     sessionId: string,
     forUserKey: string = userKey
@@ -165,13 +180,28 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     if (forUserKey) {
       setActiveSessionForUser(forUserKey, sessionId);
     }
+    const cached = qc.getQueryData<{
+      session: ChatSessionSummary;
+      messages: ChatMessageRecord[];
+    }>(["chat-session-detail", forUserKey, sessionId]);
+    if (!cached) {
+      setLoadingSessionId(sessionId);
+    }
     try {
-      const detail = await apiFetch<{
-        session: ChatSessionSummary;
-        messages: ChatMessageRecord[];
-      }>(`/api/chat/sessions/${sessionId}`);
+      const detail = await qc.fetchQuery({
+        queryKey: ["chat-session-detail", forUserKey, sessionId],
+        queryFn: () =>
+          apiFetch<{
+            session: ChatSessionSummary;
+            messages: ChatMessageRecord[];
+          }>(`/api/chat/sessions/${sessionId}`),
+        staleTime: 60_000,
+      });
+      if (loadedKeyRef.current !== `${forUserKey}:${sessionId}`) return;
       if (detail.session.context_patient_code) {
         setPinnedPatient({ patient_code: detail.session.context_patient_code });
+      } else {
+        setPinnedPatient(null);
       }
       setMessages(
         detail.messages.map((m) => ({
@@ -191,6 +221,8 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
         setActiveSessionForUser(forUserKey, null);
       }
       setMessages([]);
+    } finally {
+      setLoadingSessionId((curr) => (curr === sessionId ? null : curr));
     }
   };
 
@@ -199,6 +231,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     if (prevUserKeyRef.current !== userKey) {
       abortRef.current?.abort();
       setIsStreaming(false);
+      setLoadingSessionId(null);
       prevUserKeyRef.current = userKey;
       loadedKeyRef.current = null;
       setMessages([]);
@@ -209,16 +242,10 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     }
   }, [userKey, setPinnedPatient]);
 
-  // Auto-restore the latest saved session for this demo persona (or sync modal <-> /assistant)
+  // Sync an explicitly opened conversation between floating modal and /assistant page
+  // (while keeping fresh openings on a clean New Chat window!)
   useEffect(() => {
     if (!shouldRender || !userKey || isStreaming || pendingPrompt) return;
-
-    if (storedSessionChoice === undefined) {
-      if (sessionsFetched && sessions.length > 0) {
-        void loadExistingSession(sessions[0].id, userKey);
-      }
-      return;
-    }
 
     if (
       storedSessionChoice &&
@@ -231,8 +258,6 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     shouldRender,
     userKey,
     storedSessionChoice,
-    sessionsFetched,
-    sessions,
     isStreaming,
     pendingPrompt,
   ]);
@@ -240,6 +265,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
   const handleNewChat = () => {
     abortRef.current?.abort();
     setIsStreaming(false);
+    setLoadingSessionId(null);
     loadedKeyRef.current = null;
     if (userKey) {
       setActiveSessionForUser(userKey, null);
@@ -432,6 +458,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
       }
 
       void qc.invalidateQueries({ queryKey: ["chat-sessions"] });
+      void qc.invalidateQueries({ queryKey: ["chat-session-detail"] });
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
         setMessages((prev) =>
@@ -474,106 +501,168 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     s.title.toLowerCase().includes(sessionFilter.toLowerCase())
   );
 
+  const pinQuery = pinSearch.trim().toLowerCase();
+  const filteredPinPatients = (pinPatients?.items || []).filter(
+    (p) =>
+      !pinQuery ||
+      p.name.toLowerCase().includes(pinQuery) ||
+      p.patient_code.toLowerCase().includes(pinQuery)
+  );
+
   const composerCard = (
-    <div className="w-full max-w-2xl mx-auto rounded-2xl border border-line bg-canvas shadow-sm focus-within:border-[#1D5AE6] focus-within:ring-2 focus-within:ring-[#1D5AE6]/20 transition p-3">
-      <div className="flex items-start gap-2.5 px-1">
-        <Sparkles className="h-4 w-4 text-[#1D5AE6] shrink-0 mt-1.5" />
+    <div className="relative w-full max-w-3xl mx-auto">
+      {/* Pin Patient List Popover — anchored cleanly above the top of the message box */}
+      {pinDropdownOpen && (
+        <div className="absolute bottom-[calc(100%+8px)] left-0 z-30 w-80 rounded-2xl border border-line bg-surface-raised shadow-drawer overflow-hidden animate-scale-in text-xs">
+          <div className="px-3 py-2 border-b border-line flex items-center gap-2 bg-surface">
+            <Search className="h-3.5 w-3.5 text-ink-subtle shrink-0" />
+            <input
+              type="text"
+              autoFocus
+              value={pinSearch}
+              onChange={(e) => setPinSearch(e.target.value)}
+              placeholder="Search patient name or PT-XXXX…"
+              className="w-full bg-transparent text-xs text-ink placeholder:text-ink-subtle focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setPinDropdownOpen(false)}
+              aria-label="Close patient list"
+              className="text-ink-subtle hover:text-ink cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="max-h-52 overflow-y-auto p-1.5 space-y-0.5">
+            {filteredPinPatients.length === 0 ? (
+              <div className="px-2.5 py-3 text-center text-ink-subtle">
+                No matching patients
+              </div>
+            ) : (
+              filteredPinPatients.map((p) => {
+                const isSelected =
+                  pinnedPatient?.patient_code === p.patient_code;
+                return (
+                  <button
+                    key={p.patient_code}
+                    type="button"
+                    onClick={() => {
+                      setPinnedPatient({
+                        patient_code: p.patient_code,
+                        name: p.name,
+                      });
+                      setPinDropdownOpen(false);
+                      setPinSearch("");
+                    }}
+                    className={`w-full text-left rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-status-info-soft text-primary font-semibold"
+                        : "hover:bg-surface-muted text-ink"
+                    }`}
+                  >
+                    <span className="truncate font-medium">{p.name}</span>
+                    <span className="font-mono-num text-[11px] text-primary shrink-0">
+                      {p.patient_code}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Single-Line Compact Composer Bar */}
+      <div className="flex items-center gap-2 rounded-2xl border border-line bg-canvas px-2.5 py-1.5 shadow-xs focus-within:border-[#1D5AE6] focus-within:ring-2 focus-within:ring-[#1D5AE6]/20 transition">
+        {/* Left: Inline Pin Patient Trigger / Active Pinned Pill */}
+        {pinnedPatient ? (
+          <div className="inline-flex items-center gap-1 rounded-xl bg-status-info-soft text-primary border border-primary/25 pl-2.5 pr-1.5 h-8 text-xs font-medium shrink-0">
+            <button
+              type="button"
+              onClick={() => setPinDropdownOpen((o) => !o)}
+              title="Change pinned patient"
+              className="inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span className="font-mono-num font-semibold">
+                {pinnedPatient.patient_code}
+              </span>
+              {pinnedPatient.name && (
+                <span className="hidden sm:inline max-w-[110px] truncate text-primary/85">
+                  · {pinnedPatient.name}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPinnedPatient(null)}
+              aria-label="Unpin patient"
+              className="h-5 w-5 rounded-md hover:bg-primary/15 hover:text-rose-500 flex items-center justify-center cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPinDropdownOpen((o) => !o)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border h-8 px-2.5 text-xs font-medium shrink-0 transition cursor-pointer ${
+              pinDropdownOpen
+                ? "border-primary bg-status-info-soft text-primary"
+                : "border-line bg-surface hover:border-[#1D5AE6] text-ink-muted hover:text-ink"
+            }`}
+          >
+            <Paperclip className="h-3.5 w-3.5 shrink-0" />
+            <span>Pin Patient</span>
+          </button>
+        )}
+
+        {/* Center: Single-Line Auto-Growing Input */}
         <textarea
-          rows={2}
+          rows={1}
           maxLength={1000}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            e.target.style.height = "auto";
+            e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`;
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               void sendMessage();
             }
           }}
-          placeholder="Ask about a patient, schedule, open slots, or clinic policy..."
-          className="w-full resize-none bg-transparent text-sm focus:outline-none py-1"
+          placeholder="Ask about a patient, schedule, open slots, or clinic policy…"
+          className="flex-1 min-w-0 max-h-32 resize-none bg-transparent py-1.5 px-1 text-[13.5px] leading-snug text-ink placeholder:text-ink-subtle focus:outline-none"
         />
-      </div>
 
-      <div className="mt-2 pt-2 border-t border-line/70 flex items-center justify-between gap-2 relative">
-        {/* Left: + Pin Patient Context Pill */}
-        <div className="flex items-center gap-2">
-          {pinnedPatient ? (
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-status-info-soft text-primary border border-[#1D5AE6]/25 px-2.5 py-1 text-xs font-medium">
-              <span className="font-mono-num font-semibold">
-                {pinnedPatient.patient_code}
-              </span>
-              {pinnedPatient.name && <span>· {pinnedPatient.name}</span>}
-              <button
-                type="button"
-                onClick={() => setPinnedPatient(null)}
-                className="hover:text-rose-500 ml-0.5 cursor-pointer"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setPinDropdownOpen((o) => !o)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-muted hover:border-[#1D5AE6] px-2.5 py-1 text-xs font-medium text-ink-muted hover:text-ink transition cursor-pointer"
-            >
-              <Paperclip className="h-3.5 w-3.5" />
-              <span>Pin Patient</span>
-            </button>
-          )}
-
-          {pinDropdownOpen && (
-            <div className="absolute bottom-11 left-0 z-30 w-72 max-h-56 overflow-y-auto rounded-xl border border-line bg-surface-raised shadow-xl p-1.5 text-xs">
-              {(pinPatients?.items || []).map((p) => (
-                <button
-                  key={p.patient_code}
-                  type="button"
-                  onClick={() => {
-                    setPinnedPatient({
-                      patient_code: p.patient_code,
-                      name: p.name,
-                    });
-                    setPinDropdownOpen(false);
-                  }}
-                  className="w-full text-left rounded-lg px-2.5 py-1.5 hover:bg-surface-muted flex items-center justify-between cursor-pointer"
-                >
-                  <span className="font-medium truncate">{p.name}</span>
-                  <span className="font-mono-num text-primary">
-                    {p.patient_code}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Right: Send / Stop Button */}
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono-num text-ink-subtle hidden sm:inline">
+        {/* Right: Near-limit indicator (only >=850 chars) + Send / Stop Button */}
+        {input.length >= 850 && (
+          <span className="text-[10.5px] font-mono-num text-ink-subtle shrink-0 hidden sm:inline">
             {input.length}/1000
           </span>
-          {isStreaming ? (
-            <button
-              type="button"
-              onClick={() => abortRef.current?.abort()}
-              aria-label="Stop generation"
-              className="h-9 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Square className="h-3 w-3 fill-current" />
-              <span>Stop</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={!input.trim()}
-              onClick={() => void sendMessage()}
-              aria-label="Send message"
-              className="h-9 w-9 rounded-xl bg-[#1D5AE6] hover:bg-[#1648C7] text-white flex items-center justify-center transition disabled:opacity-40 cursor-pointer"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+        )}
+        {isStreaming ? (
+          <button
+            type="button"
+            onClick={() => abortRef.current?.abort()}
+            aria-label="Stop generation"
+            className="h-8 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <Square className="h-3 w-3 fill-current" />
+            <span>Stop</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!input.trim()}
+            onClick={() => void sendMessage()}
+            aria-label="Send message"
+            className="h-8 w-8 rounded-xl bg-[#1D5AE6] hover:bg-[#1648C7] text-white flex items-center justify-center shrink-0 transition disabled:opacity-40 cursor-pointer"
+          >
+            <Send className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -686,10 +775,15 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                     >
                       <button
                         type="button"
+                        onMouseEnter={() => prefetchSessionDetail(s.id)}
                         onClick={() => void loadExistingSession(s.id)}
                         className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
                       >
-                        <Clock className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                        {loadingSessionId === s.id ? (
+                          <InlineSpinner className="h-3.5 w-3.5 shrink-0 text-primary" />
+                        ) : (
+                          <Clock className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                        )}
                         <span className="truncate">{s.title}</span>
                       </button>
                       <button
@@ -742,7 +836,11 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
           </div>
         )}
 
-        {isEmptyState ? (
+        {loadingSessionId ? (
+          <div className="flex-1 flex items-center justify-center p-8">
+            <SectionLoader label="Opening conversation…" />
+          </div>
+        ) : isEmptyState ? (
           /* Centered Initial Hero + Centered Composer + Starter Pills (Reference Image 1) */
           <div className="flex-1 overflow-y-auto px-6 py-10 flex flex-col items-center justify-center">
             <div className="h-12 w-12 rounded-2xl bg-status-info-soft border border-[#1D5AE6]/20 flex items-center justify-center mb-4">
@@ -971,7 +1069,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
             </div>
 
             {/* Docked Bottom Composer */}
-            <div className="p-3 sm:p-4 border-t border-line bg-surface/90 backdrop-blur-md">
+            <div className="px-4 sm:px-8 py-2.5 border-t border-line bg-surface/95 backdrop-blur-md">
               {composerCard}
             </div>
           </>

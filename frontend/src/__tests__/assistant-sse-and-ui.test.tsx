@@ -327,13 +327,22 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
 
     const { rerender } = render(tree(drSession));
 
-    // 1. Automatically restores Dr. Aruna's saved thread messages into view!
+    // 1. Even AFTER saved sessions finish loading into the sidebar, main canvas stays on a fresh New Chat window!
+    const savedThreadBtn = await screen.findByText("Saved Dr Aruna Thread");
+    expect(savedThreadBtn).toBeInTheDocument();
+    expect(screen.getByText(/Welcome back, Aruna/i)).toBeInTheDocument();
     expect(
-      await screen.findByText("Show my Tuesday review notes")
-    ).toBeInTheDocument();
+      screen.queryByText("Show my Tuesday review notes")
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Chats$/i })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^Handbook$/i })
+    ).toBeInTheDocument();
+
+    // Clicking the saved thread in the sidebar shows loading spinner immediately, then renders messages & Markdown!
+    await user.click(savedThreadBtn);
+    expect(
+      await screen.findByText("Show my Tuesday review notes")
     ).toBeInTheDocument();
     expect(screen.getByText("3 scheduled visits").tagName.toLowerCase()).toBe(
       "strong"
@@ -435,6 +444,38 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
     expect(screen.queryByText(/\| --- \|/)).not.toBeInTheDocument();
     expect(container.querySelector(".max-w-lg")).toBeNull();
 
+    vi.unstubAllGlobals();
+  });
+
+  it("opens Window-in-Window modal cleanly when clicking Ask Prodoc AI pill without hook-order crash", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => [],
+      })
+    );
+
+    wrap(
+      <div>
+        <AskAiPill />
+        <AssistantWorkspace embeddedPage={false} />
+      </div>
+    );
+
+    const pillBtn = screen.getByRole("button", {
+      name: /Open Prodoc AI Assistant/i,
+    });
+    await user.click(pillBtn);
+
+    expect(
+      await screen.findByText(/Welcome back, Aruna/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Pin Patient/i })
+    ).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });
