@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -23,7 +23,15 @@ import {
   StackedBars,
   type ChartSeries,
 } from "../components/ui/Charts";
-import { Table, TableFrame, Td, Th, Tr } from "../components/ui/Table";
+import {
+  Table,
+  TableFrame,
+  TableScrollArea,
+  Td,
+  Th,
+  Tr,
+  type SortDirection,
+} from "../components/ui/Table";
 import { SectionLoader } from "../components/ui/MotionAndLoaders";
 import { cn } from "../lib/utils";
 
@@ -109,6 +117,20 @@ export function DashboardPage() {
   const qc = useQueryClient();
   const [windowSpan, setWindowSpan] = useState<"7d" | "30d">("7d");
   const [hideCompleted, setHideCompleted] = useState(false);
+  const [sortCol, setSortCol] = useState<"time" | "patient" | "clinician" | "category" | "status">("time");
+  const [sortDir, setSortDir] = useState<SortDirection>("asc");
+  const [statusColFilter, setStatusColFilter] = useState("");
+  const [clinColFilter, setClinColFilter] = useState("");
+  const [catColFilter, setCatColFilter] = useState("");
+
+  const toggleSort = (col: typeof sortCol) => {
+    if (sortCol === col) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortCol(col);
+      setSortDir("asc");
+    }
+  };
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ["dashboard", session?.user.key, windowSpan],
@@ -134,6 +156,41 @@ export function DashboardPage() {
     },
   });
 
+  const uniqueClinicians = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of data?.today_schedule || []) {
+      map.set(r.clinician_key, r.clinician_name);
+    }
+    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
+  }, [data?.today_schedule]);
+
+  const scheduleRows = useMemo(() => {
+    const base = data?.today_schedule || [];
+    const filtered = base.filter((r) => {
+      if (hideCompleted && r.status === "completed") return false;
+      if (statusColFilter && r.status !== statusColFilter) return false;
+      if (clinColFilter && r.clinician_key !== clinColFilter) return false;
+      if (catColFilter && r.visit_type !== catColFilter) return false;
+      return true;
+    });
+    const dir = sortDir === "desc" ? -1 : 1;
+    return [...filtered].sort((a, b) => {
+      if (sortCol === "patient") return a.patient_name.localeCompare(b.patient_name) * dir;
+      if (sortCol === "clinician") return a.clinician_name.localeCompare(b.clinician_name) * dir;
+      if (sortCol === "category") return a.visit_type.localeCompare(b.visit_type) * dir;
+      if (sortCol === "status") return a.status.localeCompare(b.status) * dir;
+      return a.time_ist.localeCompare(b.time_ist) * dir;
+    });
+  }, [
+    data?.today_schedule,
+    hideCompleted,
+    statusColFilter,
+    clinColFilter,
+    catColFilter,
+    sortCol,
+    sortDir,
+  ]);
+
   if (isLoading) {
     return <SectionLoader label="Synchronizing live clinic schedule & room capacity…" />;
   }
@@ -157,9 +214,6 @@ export function DashboardPage() {
   }
 
   const isProviderMode = data.mode === "provider_day_sheet";
-  const scheduleRows = hideCompleted
-    ? data.today_schedule.filter((r) => r.status !== "completed")
-    : data.today_schedule;
   const readyPatients = data.today_schedule.filter(
     (r) => r.status === "checked_in"
   );
@@ -502,15 +556,69 @@ export function DashboardPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <TableScrollArea maxHeightClass="max-h-[420px]">
             <Table>
               <thead>
                 <tr>
-                  <Th>Time (IST)</Th>
-                  <Th>Patient & Intake Alerts</Th>
-                  {!isProviderMode && <Th>Clinician</Th>}
-                  <Th>Category & Reason</Th>
-                  <Th>Status</Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "time" ? sortDir : null}
+                    onSort={() => toggleSort("time")}
+                  >
+                    Time (IST)
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "patient" ? sortDir : null}
+                    onSort={() => toggleSort("patient")}
+                  >
+                    Patient & Intake Alerts
+                  </Th>
+                  {!isProviderMode && (
+                    <Th
+                      sortable
+                      sortDir={sortCol === "clinician" ? sortDir : null}
+                      onSort={() => toggleSort("clinician")}
+                      filterLabel="Clinician"
+                      filterOptions={uniqueClinicians}
+                      filterValue={clinColFilter}
+                      onFilterChange={setClinColFilter}
+                    >
+                      Clinician
+                    </Th>
+                  )}
+                  <Th
+                    sortable
+                    sortDir={sortCol === "category" ? sortDir : null}
+                    onSort={() => toggleSort("category")}
+                    filterLabel="Category"
+                    filterOptions={[
+                      { value: "new_consultation", label: "New Consult" },
+                      { value: "follow_up", label: "Follow-Up" },
+                      { value: "routine_review", label: "Routine" },
+                    ]}
+                    filterValue={catColFilter}
+                    onFilterChange={setCatColFilter}
+                  >
+                    Category & Reason
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "status" ? sortDir : null}
+                    onSort={() => toggleSort("status")}
+                    filterLabel="Status"
+                    filterOptions={[
+                      { value: "checked_in", label: "Checked In" },
+                      { value: "scheduled", label: "Scheduled" },
+                      { value: "completed", label: "Completed" },
+                      { value: "cancelled", label: "Cancelled" },
+                      { value: "no_show", label: "No-Show" },
+                    ]}
+                    filterValue={statusColFilter}
+                    onFilterChange={setStatusColFilter}
+                  >
+                    Status
+                  </Th>
                   <Th numeric>Actions</Th>
                 </tr>
               </thead>
@@ -622,7 +730,7 @@ export function DashboardPage() {
                 })}
               </tbody>
             </Table>
-          </div>
+          </TableScrollArea>
         )}
       </TableFrame>
     </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ChevronLeft,
@@ -16,9 +16,11 @@ import {
   Table,
   TableFooter,
   TableFrame,
+  TableScrollArea,
   Td,
   Th,
   Tr,
+  type SortDirection,
 } from "../components/ui/Table";
 import { SectionLoader } from "../components/ui/MotionAndLoaders";
 import { cn } from "../lib/utils";
@@ -32,6 +34,16 @@ export function AuditPage() {
   const [selectedEvent, setSelectedEvent] = useState<AuditEventItem | null>(
     null
   );
+  const [sortCol, setSortCol] = useState<"time" | "actor" | "action" | "target">("time");
+  const [sortDir, setSortDir] = useState<SortDirection>("desc");
+
+  const toggleSort = (col: typeof sortCol) => {
+    if (sortCol === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortCol(col);
+      setSortDir("asc");
+    }
+  };
 
   const params = new URLSearchParams({
     page: String(page),
@@ -53,6 +65,20 @@ export function AuditPage() {
   const totalPages = data
     ? Math.max(1, Math.ceil(data.total / data.page_size))
     : 1;
+
+  const sortedEvents = useMemo(() => {
+    const rows = data?.items || [];
+    const dir = sortDir === "desc" ? -1 : 1;
+    return [...rows].sort((a, b) => {
+      if (sortCol === "actor") return a.user_name.localeCompare(b.user_name) * dir;
+      if (sortCol === "action") return a.action.localeCompare(b.action) * dir;
+      if (sortCol === "target")
+        return `${a.entity_type}:${a.entity_id || ""}`.localeCompare(
+          `${b.entity_type}:${b.entity_id || ""}`
+        ) * dir;
+      return a.created_at.localeCompare(b.created_at) * dir;
+    });
+  }, [data?.items, sortCol, sortDir]);
 
   return (
     <div className="space-y-5">
@@ -158,20 +184,86 @@ export function AuditPage() {
         </div>
       ) : (
         <TableFrame className={cn(isFetching && "opacity-75 transition-opacity")}>
-          <div className="overflow-x-auto">
+          <TableScrollArea>
             <Table>
               <thead>
                 <tr>
-                  <Th>IST Timestamp</Th>
-                  <Th>Actor</Th>
-                  <Th>Source</Th>
-                  <Th>Action</Th>
-                  <Th>Target</Th>
-                  <Th numeric>Outcome</Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "time" ? sortDir : null}
+                    onSort={() => toggleSort("time")}
+                  >
+                    IST Timestamp
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "actor" ? sortDir : null}
+                    onSort={() => toggleSort("actor")}
+                  >
+                    Actor
+                  </Th>
+                  <Th
+                    filterLabel="Source"
+                    filterOptions={[
+                      { value: "assistant", label: "Prodoc AI" },
+                      { value: "ui", label: "Web UI" },
+                    ]}
+                    filterValue={via}
+                    onFilterChange={(v) => {
+                      setVia(v as "" | "ui" | "assistant");
+                      setPage(1);
+                    }}
+                  >
+                    Source
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "action" ? sortDir : null}
+                    onSort={() => toggleSort("action")}
+                  >
+                    Action
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "target" ? sortDir : null}
+                    onSort={() => toggleSort("target")}
+                    filterLabel="Entity"
+                    filterOptions={[
+                      { value: "patient", label: "Patient" },
+                      { value: "appointment", label: "Appointment" },
+                      { value: "chat", label: "Chat" },
+                      { value: "chat_tool", label: "AI Tool" },
+                      { value: "document", label: "Handbook" },
+                      { value: "audit", label: "Audit" },
+                      { value: "auth", label: "Auth" },
+                    ]}
+                    filterValue={entityType}
+                    onFilterChange={(v) => {
+                      setEntityType(v);
+                      setPage(1);
+                    }}
+                  >
+                    Target
+                  </Th>
+                  <Th
+                    numeric
+                    filterLabel="Outcome"
+                    filterOptions={[
+                      { value: "denied", label: "Denied" },
+                      { value: "allowed", label: "Allowed" },
+                    ]}
+                    filterValue={outcome}
+                    onFilterChange={(v) => {
+                      setOutcome(v as "" | "denied" | "allowed");
+                      setPage(1);
+                    }}
+                  >
+                    Outcome
+                  </Th>
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((ev) => (
+                {sortedEvents.map((ev) => (
                   <Tr key={ev.id} onClick={() => setSelectedEvent(ev)}>
                     <Td mono className="whitespace-nowrap text-ink-muted">
                       {ev.created_at_ist}
@@ -205,7 +297,7 @@ export function AuditPage() {
                 ))}
               </tbody>
             </Table>
-          </div>
+          </TableScrollArea>
 
           <TableFooter>
             <span>

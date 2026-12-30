@@ -155,4 +155,52 @@ describe("Patients, Appointments Board|List & Modals", () => {
     });
     vi.unstubAllGlobals();
   });
+
+  it("supports sticky table headers and click-to-sort / click-to-filter column headings", async () => {
+    const { TableFrame, Table, Th, Tr, Td } = await import(
+      "../components/ui/Table"
+    );
+    const onSort = vi.fn();
+    const onFilter = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <TableFrame>
+        <Table>
+          <thead>
+            <tr>
+              <Th sortable sortDir="asc" onSort={onSort}>
+                Patient
+              </Th>
+              <Th
+                filterOptions={[
+                  { value: "scheduled", label: "Scheduled" },
+                  { value: "completed", label: "Completed" },
+                ]}
+                filterValue=""
+                onFilterChange={onFilter}
+              >
+                Status
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            <Tr>
+              <Td>Arjun Mehta</Td>
+              <Td>Scheduled</Td>
+            </Tr>
+          </tbody>
+        </Table>
+      </TableFrame>
+    );
+
+    const patHeader = screen.getByText("Patient").closest("th")!;
+    expect(patHeader.className).toContain("sticky");
+    await user.click(screen.getByRole("button", { name: /Patient/i }));
+    expect(onSort).toHaveBeenCalledTimes(1);
+
+    const statusSelect = screen.getByLabelText(/Filter Status/i);
+    await user.selectOptions(statusSelect, "scheduled");
+    expect(onFilter).toHaveBeenCalledWith("scheduled");
+  });
 });

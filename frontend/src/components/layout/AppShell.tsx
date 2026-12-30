@@ -340,13 +340,22 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
           </nav>
         </aside>
 
-        {/* Scrollable Content Surface */}
-        <main
-          key={location.pathname}
-          className="flex-1 overflow-y-auto bg-canvas px-4 sm:px-6 lg:px-8 py-6 pb-28 animate-fade-in"
-        >
-          <div className="mx-auto max-w-[82rem]">{children}</div>
-        </main>
+        {/* Scrollable Content Surface (Full-Bleed Flush on /assistant, Padded Container Elsewhere) */}
+        {location.pathname === "/assistant" ? (
+          <main
+            key={location.pathname}
+            className="flex-1 min-w-0 min-h-0 overflow-hidden bg-surface flex flex-col animate-fade-in"
+          >
+            {children}
+          </main>
+        ) : (
+          <main
+            key={location.pathname}
+            className="flex-1 overflow-y-auto bg-canvas px-4 sm:px-6 lg:px-8 py-6 pb-28 animate-fade-in"
+          >
+            <div className="mx-auto max-w-[82rem]">{children}</div>
+          </main>
+        )}
       </div>
 
       {floatingAssistant}

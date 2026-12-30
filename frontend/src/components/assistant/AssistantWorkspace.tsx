@@ -35,6 +35,7 @@ import type {
 import { useAuth } from "../../context/AuthContext";
 import { useAssistant } from "../../context/AssistantContext";
 import { AssistantBlocks } from "./AssistantBlocks";
+import { MarkdownMessage } from "./MarkdownMessage";
 import { SourceInspectorDrawer } from "./SourceInspectorDrawer";
 import { InlineSpinner, ProdocLogo } from "../ui/MotionAndLoaders";
 
@@ -144,6 +145,8 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
   }, [messages, isStreaming]);
 
   const loadExistingSession = async (sessionId: string) => {
+    abortRef.current?.abort();
+    setIsStreaming(false);
     setActiveSessionId(sessionId);
     const detail = await apiFetch<{
       session: ChatSessionSummary;
@@ -396,35 +399,6 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     s.title.toLowerCase().includes(sessionFilter.toLowerCase())
   );
 
-  const renderMessageWithCitationChips = (
-    text: string,
-    citations: AssistantCitation[]
-  ) => {
-    const citByMarker = new Map(citations.map((c) => [c.marker, c]));
-    const parts = text.split(/(\[D\d+\])/g);
-    return parts.map((part, idx) => {
-      const match = part.match(/^\[(D\d+)\]$/);
-      if (match) {
-        const marker = match[1];
-        const cit = citByMarker.get(marker);
-        if (cit) {
-          return (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setSelectedCitation(cit)}
-              className="mx-0.5 inline-flex items-center gap-1 rounded-md bg-[#1D5AE6]/14 text-[#1D5AE6] dark:text-blue-300 border border-[#1D5AE6]/30 px-1.5 py-0.5 text-[11px] font-mono-num font-semibold hover:bg-[#1D5AE6] hover:text-white transition cursor-pointer"
-              title={`${cit.title} — ${cit.heading}`}
-            >
-              <span>{marker}</span>
-            </button>
-          );
-        }
-      }
-      return <span key={idx}>{part}</span>;
-    });
-  };
-
   const composerCard = (
     <div className="w-full max-w-2xl mx-auto rounded-2xl border border-line bg-canvas shadow-sm focus-within:border-[#1D5AE6] focus-within:ring-2 focus-within:ring-[#1D5AE6]/20 transition p-3">
       <div className="flex items-start gap-2.5 px-1">
@@ -531,10 +505,10 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
 
   const windowBody = (
     <div
-      className={`flex bg-surface border border-line overflow-hidden ${
+      className={`flex bg-surface overflow-hidden ${
         embeddedPage
-          ? "rounded-2xl h-[calc(100dvh-132px)] min-h-[600px]"
-          : "w-[min(1220px,94vw)] h-[min(810px,86dvh)] rounded-[24px] shadow-drawer animate-scale-in"
+          ? "w-full h-full flex-1 border-0 rounded-none"
+          : "w-[min(1620px,95vw)] h-[91dvh] border border-line rounded-[24px] shadow-drawer animate-scale-in"
       }`}
     >
       {/* Left Sidebar (Reference Image 1 layout in Prodoc Cobalt) */}
@@ -861,11 +835,16 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                     {/* Backend UI Blocks */}
                     <AssistantBlocks blocks={m.blocks} />
 
-                    {/* Grounded Streamed Answer */}
+                    {/* Grounded Streamed Markdown Answer */}
                     {(m.content || m.streaming) && (
-                      <div className="rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm leading-relaxed whitespace-pre-wrap">
+                      <div className="rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm leading-relaxed">
                         {m.content ? (
-                          renderMessageWithCitationChips(m.content, m.citations)
+                          <MarkdownMessage
+                            content={m.content}
+                            citations={m.citations}
+                            streaming={Boolean(m.streaming)}
+                            onSelectCitation={(cit) => setSelectedCitation(cit)}
+                          />
                         ) : (
                           <span className="inline-flex items-center gap-2 text-xs text-ink-subtle">
                             <InlineSpinner className="h-3.5 w-3.5 text-[#1D5AE6]" />
@@ -958,9 +937,9 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4">
       <div
-        className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs"
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
         onClick={closeAssistant}
       />
       <div className="relative z-10">{windowBody}</div>

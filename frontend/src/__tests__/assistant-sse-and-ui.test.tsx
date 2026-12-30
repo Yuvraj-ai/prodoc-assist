@@ -160,4 +160,39 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
     ).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
+
+  it("renders bold/list Markdown without raw ** asterisks and wires [D1] citation buttons", async () => {
+    const { MarkdownMessage } = await import(
+      "../components/assistant/MarkdownMessage"
+    );
+    const onCit = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <MarkdownMessage
+        content={
+          "**Fee note:** New consultation is INR 500.\n\nMorning collection runs **09:00 to 11:30 IST** [D1]."
+        }
+        citations={[
+          {
+            marker: "D1",
+            slug: "lab-sample-collection",
+            filename: "lab-sample-collection.md",
+            title: "Lab Sample Collection",
+            heading: "Collection hours",
+            excerpt: "Sample collection runs 09:00 to 11:30.",
+          },
+        ]}
+        onSelectCitation={onCit}
+      />
+    );
+
+    const strongEl = screen.getByText("09:00 to 11:30 IST");
+    expect(strongEl.tagName.toLowerCase()).toBe("strong");
+    expect(screen.queryByText(/\*\*09:00/)).not.toBeInTheDocument();
+
+    const citBtn = screen.getByRole("button", { name: /D1/i });
+    await user.click(citBtn);
+    expect(onCit).toHaveBeenCalledTimes(1);
+  });
 });

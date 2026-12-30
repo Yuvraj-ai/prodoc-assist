@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -18,6 +18,15 @@ import type {
 } from "../types/api";
 import { useAuth } from "../context/AuthContext";
 import { StatusBadge } from "../components/ui/StatusBadge";
+import {
+  Table,
+  TableFrame,
+  TableScrollArea,
+  Td,
+  Th,
+  Tr,
+  type SortDirection,
+} from "../components/ui/Table";
 import { BookAppointmentModal } from "../components/appointments/BookAppointmentModal";
 import { CancelAppointmentModal } from "../components/appointments/CancelAppointmentModal";
 import { CompleteAppointmentModal } from "../components/appointments/CompleteAppointmentModal";
@@ -48,10 +57,21 @@ export function AppointmentsPage() {
   const [viewMode, setViewMode] = useState<"board" | "list">("board");
   const [boardDate, setBoardDate] = useState(todayIso());
   const [statusFilter, setStatusFilter] = useState("");
+  const [visitTypeFilter, setVisitTypeFilter] = useState("");
   const [clinicianFilter, setClinicianFilter] = useState("");
   const [patientFilter, setPatientFilter] = useState("");
   const [hideCompleted, setHideCompleted] = useState(false);
   const [page, setPage] = useState(1);
+  const [sortCol, setSortCol] = useState<"slot" | "patient" | "clinician" | "category" | "status">("slot");
+  const [sortDir, setSortDir] = useState<SortDirection>("asc");
+
+  const toggleSort = (col: typeof sortCol) => {
+    if (sortCol === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortCol(col);
+      setSortDir("asc");
+    }
+  };
 
   const [bookPrefill, setBookPrefill] = useState<{
     open: boolean;
@@ -88,6 +108,7 @@ export function AppointmentsPage() {
     params.set("page_size", "20");
   }
   if (statusFilter) params.set("status", statusFilter);
+  if (visitTypeFilter) params.set("visit_type", visitTypeFilter);
   if (!isClinician && clinicianFilter) {
     params.set("clinician_key", clinicianFilter);
   }
@@ -105,6 +126,7 @@ export function AppointmentsPage() {
       viewMode,
       boardDate,
       statusFilter,
+      visitTypeFilter,
       clinicianFilter,
       patientFilter,
       hideCompleted,
@@ -135,6 +157,16 @@ export function AppointmentsPage() {
   });
 
   const items = data?.items || [];
+  const sortedItems = useMemo(() => {
+    const dir = sortDir === "desc" ? -1 : 1;
+    return [...items].sort((a, b) => {
+      if (sortCol === "patient") return a.patient_name.localeCompare(b.patient_name) * dir;
+      if (sortCol === "clinician") return a.clinician_name.localeCompare(b.clinician_name) * dir;
+      if (sortCol === "category") return a.visit_type.localeCompare(b.visit_type) * dir;
+      if (sortCol === "status") return a.status.localeCompare(b.status) * dir;
+      return a.start_at.localeCompare(b.start_at) * dir;
+    });
+  }, [items, sortCol, sortDir]);
   const activeByClinSlot = new Map<string, AppointmentItem>();
   for (const a of items) {
     if (a.status !== "cancelled") {
@@ -318,17 +350,18 @@ export function AppointmentsPage() {
               })}
             </div>
           )}
-          <div className="rounded-xl bg-surface border border-line overflow-x-auto">
+          <div className="rounded-xl bg-surface border border-line overflow-hidden">
+          <div className="max-h-[calc(100dvh-270px)] overflow-auto relative">
           <table className="w-full text-sm border-collapse sm:min-w-[640px]">
             <thead>
-              <tr className="border-b border-line bg-surface-muted/60">
-                <th className="py-3 px-3 sm:px-4 text-left text-xs font-semibold uppercase tracking-wider text-ink-subtle w-20 sm:w-24">
+              <tr className="bg-surface-muted">
+                <th className="sticky top-0 z-10 bg-surface-muted py-3 px-3 sm:px-4 text-left text-xs font-semibold uppercase tracking-wider text-ink-subtle w-20 sm:w-24 shadow-[inset_0_-1px_0_0_var(--line)]">
                   IST Slot
                 </th>
                 {visibleClinicians.map((clin, idx) => (
                   <th
                     key={clin.key}
-                    className={`py-3 px-3 sm:px-4 text-left ${
+                    className={`sticky top-0 z-10 bg-surface-muted py-3 px-3 sm:px-4 text-left shadow-[inset_0_-1px_0_0_var(--line)] ${
                       !clinicianFilter && idx > 0 ? "hidden sm:table-cell" : ""
                     }`}
                   >
@@ -439,71 +472,134 @@ export function AppointmentsPage() {
             </tbody>
           </table>
           </div>
+          </div>
         </div>
       ) : (
-        /* Mode B: Filterable Multi-Day List View */
-        <div className="rounded-2xl bg-surface border border-line overflow-hidden">
-          {items.length === 0 ? (
-            <div className="p-12 text-center text-sm text-ink-subtle">
-              No appointments match the current filter criteria.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-line text-left text-xs font-medium text-ink-subtle uppercase tracking-wider">
-                    <th className="py-3 px-5">Booking & IST Slot</th>
-                    <th className="py-3 px-4">Patient</th>
-                    <th className="py-3 px-4">Clinician</th>
-                    <th className="py-3 px-4">Category & Reason</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {items.map((a) => (
-                    <tr
-                      key={a.booking_ref}
-                      className="hover:bg-surface-muted/60"
-                    >
-                      <td className="py-3.5 px-5 whitespace-nowrap">
-                        <div className="font-mono-num font-semibold text-xs text-primary">
+        /* Mode B: Filterable Multi-Day List View w/ Sticky & Click-Filterable Headings */
+        <TableFrame>
+          <TableScrollArea>
+            <Table>
+              <thead>
+                <tr>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "slot" ? sortDir : null}
+                    onSort={() => toggleSort("slot")}
+                  >
+                    Booking & IST Slot
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "patient" ? sortDir : null}
+                    onSort={() => toggleSort("patient")}
+                  >
+                    Patient
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "clinician" ? sortDir : null}
+                    onSort={() => toggleSort("clinician")}
+                    filterLabel="Clinician"
+                    filterOptions={
+                      !isClinician
+                        ? clinicians.map((c) => ({ value: c.key, label: c.name }))
+                        : undefined
+                    }
+                    filterValue={clinicianFilter}
+                    onFilterChange={
+                      !isClinician
+                        ? (v) => {
+                            setClinicianFilter(v);
+                            setPage(1);
+                          }
+                        : undefined
+                    }
+                  >
+                    Clinician
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "category" ? sortDir : null}
+                    onSort={() => toggleSort("category")}
+                    filterLabel="Category"
+                    filterOptions={[
+                      { value: "new_consultation", label: "New Consult" },
+                      { value: "follow_up", label: "Follow-Up" },
+                      { value: "routine_review", label: "Routine" },
+                    ]}
+                    filterValue={visitTypeFilter}
+                    onFilterChange={(v) => {
+                      setVisitTypeFilter(v);
+                      setPage(1);
+                    }}
+                  >
+                    Category & Reason
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "status" ? sortDir : null}
+                    onSort={() => toggleSort("status")}
+                    filterLabel="Status"
+                    filterOptions={[
+                      { value: "scheduled", label: "Scheduled" },
+                      { value: "checked_in", label: "Checked In" },
+                      { value: "completed", label: "Completed" },
+                      { value: "cancelled", label: "Cancelled" },
+                      { value: "no_show", label: "No-Show" },
+                    ]}
+                    filterValue={statusFilter}
+                    onFilterChange={(v) => {
+                      setStatusFilter(v);
+                      setPage(1);
+                    }}
+                  >
+                    Status
+                  </Th>
+                  <Th numeric>Actions</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedItems.length === 0 ? (
+                  <Tr>
+                    <Td className="py-12 text-center text-ink-subtle" numeric={false}>
+                      No appointments match the current filter criteria.
+                    </Td>
+                  </Tr>
+                ) : (
+                  sortedItems.map((a) => (
+                    <Tr key={a.booking_ref}>
+                      <Td mono className="whitespace-nowrap">
+                        <div className="font-semibold text-xs text-primary">
                           {a.booking_ref}
                         </div>
-                        <div className="font-mono-num text-xs">
-                          {a.start_at_ist_label}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4">
+                        <div className="text-xs">{a.start_at_ist_label}</div>
+                      </Td>
+                      <Td>
                         <Link
                           to={`/patients/${a.patient_code}`}
-                          className="font-medium hover:text-[#1D5AE6]"
+                          className="font-medium hover:text-primary"
                         >
                           {a.patient_name}
                         </Link>
                         <div className="font-mono-num text-xs text-ink-subtle">
                           {a.patient_code}
                         </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-xs">
+                      </Td>
+                      <Td className="text-xs">
                         <div className="font-medium">{a.clinician_name}</div>
-                        <div className="text-ink-subtle">
-                          {a.room_number}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-xs">
+                        <div className="text-ink-subtle">{a.room_number}</div>
+                      </Td>
+                      <Td className="text-xs">
                         <div className="font-medium">
                           {formatVisitType(a.visit_type)}
                         </div>
-                        <div className="text-ink-muted">
-                          {a.reason}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="text-ink-muted">{a.reason}</div>
+                      </Td>
+                      <Td className="whitespace-nowrap">
                         <StatusBadge status={a.status} />
-                      </td>
-                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                      </Td>
+                      <Td numeric className="whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 font-sans">
                           {a.allowed_actions.includes("checked_in") && (
                             <button
                               type="button"
@@ -522,7 +618,7 @@ export function AppointmentsPage() {
                             <button
                               type="button"
                               onClick={() => setCompleteTarget(a)}
-                              className="rounded-lg bg-[#1D5AE6] text-white px-2.5 py-1 text-xs font-medium cursor-pointer"
+                              className="rounded-lg bg-primary text-primary-fg px-2.5 py-1 text-xs font-medium cursor-pointer"
                             >
                               Complete
                             </button>
@@ -537,14 +633,14 @@ export function AppointmentsPage() {
                             </button>
                           )}
                         </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                      </Td>
+                    </Tr>
+                  ))
+                )}
+              </tbody>
+            </Table>
+          </TableScrollArea>
+        </TableFrame>
       )}
 
       <BookAppointmentModal

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -31,14 +32,9 @@
   --color-status-info-soft: var(--info-soft);
 
   --shadow-menu: 0 6px 20px rgba(13, 27, 42, 0.09);
-  --shadow-drawer: 0 18px 48px rgba(13, 27, 42, 0.18);
+  --shadow-drawer: 0 22px 60px rgba(10, 20, 38, 0.28);
 }
 
-/*
-  Design tokens ported from Mokinjay's semantic architecture + Prodoc Cobalt palette:
-  Every component uses semantic classes (`bg-surface`, `text-ink-muted`, `border-line`, `bg-primary`)
-  so Light and Dark maintain exact contrast and elevation parity.
-*/
 :root {
   --canvas: #f5f7fb;
   --surface: #ffffff;
@@ -129,7 +125,112 @@ body {
   background: var(--text-subtle);
 }
 
-/* ── Mokinjay Cubic-Bezier Motion Choreography ─────────────────────────── */
+/* ── Rendered GitHub-Flavored Markdown in Assistant Replies ────────────── */
+.md-body {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.md-body > :first-child {
+  margin-top: 0;
+}
+.md-body > :last-child {
+  margin-bottom: 0;
+}
+.md-body p,
+.md-body ul,
+.md-body ol,
+.md-body blockquote,
+.md-body pre,
+.md-body table {
+  margin: 0 0 0.7em;
+}
+.md-body h1,
+.md-body h2,
+.md-body h3,
+.md-body h4 {
+  margin: 0.95em 0 0.35em;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+.md-body h1 {
+  font-size: 1.25em;
+}
+.md-body h2 {
+  font-size: 1.12em;
+}
+.md-body h3 {
+  font-size: 1.03em;
+}
+.md-body strong {
+  font-weight: 600;
+  color: var(--text);
+}
+.md-body ul {
+  list-style: disc;
+  padding-left: 1.35em;
+}
+.md-body ol {
+  list-style: decimal;
+  padding-left: 1.35em;
+}
+.md-body li {
+  margin-bottom: 0.25em;
+}
+.md-body li > ul,
+.md-body li > ol {
+  margin: 0.2em 0 0;
+}
+.md-body blockquote {
+  border-left: 3px solid var(--primary);
+  padding-left: 0.85em;
+  color: var(--text-muted);
+}
+.md-body hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0.9em 0;
+}
+.md-body code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+}
+.md-body pre {
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+.md-body pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+}
+.md-body table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+}
+.md-body th,
+.md-body td {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: left;
+}
+.md-body th {
+  background: var(--surface-muted);
+  font-weight: 600;
+}
+
+/* ── Motion Choreography ───────────────────────────────────────────────── */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -155,7 +256,7 @@ body {
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.965);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
@@ -164,29 +265,16 @@ body {
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .animate-fade-in-up {
-  animation: fadeInUp 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeInUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .animate-scale-in {
-  animation: scaleIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: scaleIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.stagger-1 {
-  animation-delay: 0.04s;
-}
-.stagger-2 {
-  animation-delay: 0.08s;
-}
-.stagger-3 {
-  animation-delay: 0.12s;
-}
-.stagger-4 {
-  animation-delay: 0.16s;
-}
-
-/* ── Authentic iOS Activity Indicator Spoke Spinners (from Mokinjay) ───── */
+/* ── Authentic iOS Spoke Spinners ──────────────────────────────────────── */
 @keyframes ios-spoke-fade {
   0% {
     opacity: 1;
@@ -199,190 +287,61 @@ body {
 .ios-spoke {
   animation: ios-spoke-fade 1s linear infinite;
 }
-
 .ios-spoke-sharp {
   animation: ios-spoke-fade 0.8s linear infinite;
 }
 
-/* ── Bencho Animated Notch-Parting LabelInput (from Mokinjay) ──────────── */
-.lbi {
-  --font-ui: "Geist", system-ui, sans-serif;
-  --ink: #eef2f8;
-  --ink-3: #94a3b8;
-  --ink-4: #64748b;
-  --fill-on: #5b95ff;
-  --fill-slab: #091022;
-  position: relative;
-  font-family: var(--font-ui);
-  display: grid;
-  place-items: center;
-  padding-top: 10px;
-}
-
-.lbi-box {
-  position: relative;
-  background: rgba(12, 19, 36, 0.72);
-  cursor: text;
-}
-
-.lbi-ring {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.lbi-ring path {
-  fill: none;
-  stroke: #1e325c;
-  stroke-width: 1.1;
-  stroke-linecap: butt;
-  transition: stroke 220ms ease, stroke-width 220ms ease;
-}
-
-.lbi[data-focus="true"] .lbi-ring path {
-  stroke: var(--fill-on);
-  stroke-width: 1.5;
-}
-
-.lbi-gap {
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 0;
-  transition: stroke 220ms ease, stroke-width 220ms ease,
-    stroke-dashoffset 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.lbi[data-up="true"] .lbi-gap {
-  stroke-dashoffset: -1;
-}
-
-.lbi-label {
-  position: absolute;
-  left: var(--lbi-x);
-  top: 50%;
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  white-space: pre;
-  color: var(--ink-4);
-  transform-origin: left center;
-  transform: translateY(-50%);
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease;
-  cursor: text;
-  user-select: none;
-}
-
-.lbi[data-up="true"] .lbi-label {
-  transform: translateY(-50%) translateY(-25px) scale(0.8);
-  color: var(--ink-3);
-}
-
-.lbi[data-focus="true"] .lbi-label {
-  color: var(--fill-on);
-}
-
-.lbi-label span {
-  display: inline-block;
-}
-
-.lbi[data-focus="true"] .lbi-label span {
-  animation: lbi-hop 440ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
-  animation-delay: calc(var(--i) * 22ms);
-}
-
-.lbi-field {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0 0 0 var(--lbi-x);
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  outline: none;
-}
-
-.lbi-eye {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  width: 30px;
-  height: 30px;
-  margin-top: -15px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-4);
-  cursor: pointer;
-  transition: color 160ms ease;
-}
-.lbi-eye:hover {
-  color: var(--ink);
-}
-.lbi-eye svg {
-  grid-area: 1 / 1;
-  transition: opacity 200ms ease, scale 200ms ease;
-}
-.lbi-eye svg:last-child {
-  opacity: 0;
-  scale: 0.75;
-}
-.lbi-eye[data-show="true"] svg:first-child {
-  opacity: 0;
-  scale: 0.75;
-}
-.lbi-eye[data-show="true"] svg:last-child {
-  opacity: 1;
-  scale: 1;
-}
-
-@keyframes lbi-hop {
-  0% {
-    transform: translateY(0);
-  }
-  38% {
-    transform: translateY(-2.5px);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-
-/* ── Bottom-Center Frosted Iridescent Liquid-Glass Pill ────────────────── */
+/* ── High-Contrast Frosted Iridescent Ask Prodoc AI Pill ───────────────── */
 .ask-ai-iridescent-pill {
   background: linear-gradient(
     135deg,
-    rgba(235, 240, 249, 0.9) 0%,
-    rgba(217, 226, 241, 0.82) 52%,
-    rgba(233, 239, 250, 0.92) 100%
+    rgba(19, 31, 56, 0.94) 0%,
+    rgba(25, 44, 82, 0.92) 52%,
+    rgba(17, 29, 54, 0.95) 100%
   );
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border: 1.5px solid rgba(96, 165, 250, 0.55);
   box-shadow:
-    0 14px 36px -6px rgba(13, 27, 42, 0.22),
-    0 2px 10px rgba(29, 90, 230, 0.16),
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.98),
-    inset 0 -1px 2px rgba(56, 189, 248, 0.25);
+    0 14px 36px -4px rgba(13, 27, 42, 0.38),
+    0 0 24px -2px rgba(29, 90, 230, 0.42),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 2px rgba(56, 189, 248, 0.38);
 }
 
 .dark .ask-ai-iridescent-pill {
   background: linear-gradient(
     135deg,
-    rgba(28, 38, 56, 0.92) 0%,
-    rgba(20, 28, 42, 0.88) 52%,
-    rgba(30, 41, 62, 0.94) 100%
+    rgba(22, 36, 66, 0.95) 0%,
+    rgba(29, 52, 98, 0.92) 52%,
+    rgba(19, 32, 58, 0.96) 100%
   );
-  border: 1px solid rgba(148, 163, 184, 0.34);
+  border: 1.5px solid rgba(125, 211, 252, 0.52);
   box-shadow:
-    0 18px 42px -6px rgba(0, 0, 0, 0.72),
-    0 0 26px -4px rgba(59, 123, 246, 0.34),
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -1px 2px rgba(56, 189, 248, 0.24);
+    0 18px 44px -4px rgba(0, 0, 0, 0.78),
+    0 0 30px -2px rgba(59, 123, 246, 0.48),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.32),
+    inset 0 -1px 2px rgba(56, 189, 248, 0.42);
+}
+
+@keyframes subtleAuraPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 14px 36px -4px rgba(13, 27, 42, 0.38),
+      0 0 22px -2px rgba(29, 90, 230, 0.38),
+      inset 0 1px 1.5px rgba(255, 255, 255, 0.35),
+      inset 0 -1px 2px rgba(56, 189, 248, 0.36);
+  }
+  50% {
+    box-shadow:
+      0 16px 40px -4px rgba(13, 27, 42, 0.44),
+      0 0 32px 0px rgba(56, 189, 248, 0.52),
+      inset 0 1px 1.5px rgba(255, 255, 255, 0.45),
+      inset 0 -1px 2px rgba(56, 189, 248, 0.48);
+  }
+}
+
+.ask-ai-pill-motion {
+  animation: subtleAuraPulse 3.6s ease-in-out infinite;
 }

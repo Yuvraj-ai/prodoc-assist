@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -25,9 +25,11 @@ import {
   Table,
   TableFooter,
   TableFrame,
+  TableScrollArea,
   Td,
   Th,
   Tr,
+  type SortDirection,
 } from "../components/ui/Table";
 import { SectionLoader } from "../components/ui/MotionAndLoaders";
 import { cn } from "../lib/utils";
@@ -42,6 +44,16 @@ export function PatientsPage() {
   const [onlyAllergies, setOnlyAllergies] = useState(false);
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
+  const [sortCol, setSortCol] = useState<"code" | "name" | "age" | "clinician" | "next">("code");
+  const [sortDir, setSortDir] = useState<SortDirection>("asc");
+
+  const toggleSort = (col: typeof sortCol) => {
+    if (sortCol === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortCol(col);
+      setSortDir("asc");
+    }
+  };
 
   const isClinician = session?.user.role === "clinician";
 
@@ -78,6 +90,20 @@ export function PatientsPage() {
   const totalPages = data
     ? Math.max(1, Math.ceil(data.total / data.page_size))
     : 1;
+
+  const sortedPatients = useMemo(() => {
+    const rows = data?.items || [];
+    const dir = sortDir === "desc" ? -1 : 1;
+    return [...rows].sort((a, b) => {
+      if (sortCol === "name") return a.name.localeCompare(b.name) * dir;
+      if (sortCol === "age") return (a.age - b.age) * dir;
+      if (sortCol === "clinician")
+        return a.primary_clinician.name.localeCompare(b.primary_clinician.name) * dir;
+      if (sortCol === "next")
+        return (a.next_appointment_at || "9999").localeCompare(b.next_appointment_at || "9999") * dir;
+      return a.patient_code.localeCompare(b.patient_code) * dir;
+    });
+  }, [data?.items, sortCol, sortDir]);
 
   return (
     <div className="space-y-5">
@@ -177,21 +203,70 @@ export function PatientsPage() {
         </div>
       ) : (
         <TableFrame className={cn(isFetching && "opacity-75 transition-opacity")}>
-          <div className="overflow-x-auto">
+          <TableScrollArea>
             <Table>
               <thead>
                 <tr>
-                  <Th>Code</Th>
-                  <Th>Patient</Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "code" ? sortDir : null}
+                    onSort={() => toggleSort("code")}
+                  >
+                    Code
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "name" ? sortDir : null}
+                    onSort={() => toggleSort("name")}
+                  >
+                    Patient
+                  </Th>
                   <Th>Phone</Th>
-                  <Th>Intake Alerts</Th>
-                  <Th>Care Assignment</Th>
-                  <Th>Next Visit</Th>
+                  <Th
+                    filterLabel="Allergies"
+                    filterOptions={[{ value: "yes", label: "Has Allergies" }]}
+                    filterValue={onlyAllergies ? "yes" : ""}
+                    onFilterChange={(v) => {
+                      setOnlyAllergies(v === "yes");
+                      setPage(1);
+                    }}
+                  >
+                    Intake Alerts
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "clinician" ? sortDir : null}
+                    onSort={() => toggleSort("clinician")}
+                    filterLabel="Clinician"
+                    filterOptions={
+                      !isClinician
+                        ? clinicians.map((c) => ({ value: c.key, label: c.name }))
+                        : undefined
+                    }
+                    filterValue={clinicianFilter}
+                    onFilterChange={
+                      !isClinician
+                        ? (v) => {
+                            setClinicianFilter(v);
+                            setPage(1);
+                          }
+                        : undefined
+                    }
+                  >
+                    Care Assignment
+                  </Th>
+                  <Th
+                    sortable
+                    sortDir={sortCol === "next" ? sortDir : null}
+                    onSort={() => toggleSort("next")}
+                  >
+                    Next Visit
+                  </Th>
                   <Th numeric>AI</Th>
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((p) => (
+                {sortedPatients.map((p) => (
                   <Tr
                     key={p.patient_code}
                     onClick={() => navigate(`/patients/${p.patient_code}`)}
@@ -261,7 +336,7 @@ export function PatientsPage() {
                 ))}
               </tbody>
             </Table>
-          </div>
+          </TableScrollArea>
 
           <TableFooter>
             <span>
