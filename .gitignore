@@ -21,9 +21,11 @@ build/
 node_modules/
 frontend/node_modules/
 frontend/dist/
+frontend/tsconfig.tsbuildinfo
 .npm/
 
 # Platform & local agent state
 .vercel/
 .superpowers/
 .DS_Store
+.directory

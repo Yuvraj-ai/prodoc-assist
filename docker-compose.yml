@@ -1,0 +1,44 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: prodoc
+      POSTGRES_PASSWORD: prodoc_local_dev_password
+      POSTGRES_DB: prodoc
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prodoc -d prodoc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - prodoc_pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://prodoc:prodoc_local_dev_password@db:5432/prodoc
+      DATABASE_URL_DIRECT: postgresql+psycopg://prodoc:prodoc_local_dev_password@db:5432/prodoc
+      APP_ENV: development
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  prodoc_pgdata:
