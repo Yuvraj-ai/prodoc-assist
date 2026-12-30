@@ -2,6 +2,7 @@
 
 A full-stack healthcare outpatient patient & appointment management web application with a **grounded, permission-enforced LangChain + LangGraph AI Assistant**, built for the **Prodoc AI Technical Assessment**.
 
+> **Live Deployment:** **[https://prodoc-assist.vercel.app](https://prodoc-assist.vercel.app)**  
 > **Healthcare & AI Safety Notice:** All patient profiles, contact details (`*@example.com`, `+91 00000 000XX`), and clinic operational records in this repository are **100% fictional/synthetic**. The application and AI assistant are strictly operational—they never generate clinical diagnoses, lab interpretations, or treatment recommendations.
 
 ---
