@@ -147,7 +147,7 @@ export function AuditPage() {
           className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink"
         >
           <option value="">All Sources</option>
-          <option value="assistant">Prodoc AI</option>
+          <option value="assistant">Prodo AI</option>
           <option value="ui">Web UI</option>
         </select>
 
@@ -205,7 +205,7 @@ export function AuditPage() {
                   <Th
                     filterLabel="Source"
                     filterOptions={[
-                      { value: "assistant", label: "Prodoc AI" },
+                      { value: "assistant", label: "Prodo AI" },
                       { value: "ui", label: "Web UI" },
                     ]}
                     filterValue={via}
@@ -278,7 +278,7 @@ export function AuditPage() {
                     </Td>
                     <Td className="whitespace-nowrap">
                       <Badge tone={ev.via === "assistant" ? "info" : "neutral"}>
-                        {ev.via === "assistant" ? "Prodoc AI" : "Web UI"}
+                        {ev.via === "assistant" ? "Prodo AI" : "Web UI"}
                       </Badge>
                     </Td>
                     <Td mono className="text-ink font-medium">

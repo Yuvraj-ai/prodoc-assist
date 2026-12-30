@@ -18,7 +18,7 @@ from backend.app.core.logging import RequestContextAndCsrfMiddleware, configure_
 def create_app() -> FastAPI:
     configure_logging()
     app = FastAPI(
-        title="Prodoc AI Patient Management API",
+        title="Prodo AI Patient Management API",
         version="2.0.0",
         docs_url="/api/docs",
         openapi_url="/api/openapi.json",

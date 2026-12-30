@@ -48,7 +48,7 @@ export function ProdocLogo({
             textColor
           )}
         >
-          Prodoc
+          Prodo
         </span>
       </div>
       {subtitle && (

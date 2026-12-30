@@ -1,4 +1,4 @@
-"""Initial Prodoc AI schema with sequences, RBAC FKs, IST slot checks, and hybrid RAG indexes
+"""Initial Prodo AI schema with sequences, RBAC FKs, IST slot checks, and hybrid RAG indexes
 
 Revision ID: 0001_initial_schema
 Revises: None

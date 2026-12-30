@@ -12,7 +12,7 @@
      - `Canvas`: `#FFFFFF` (primary page background & elevated floating windows)
      - `Tinted Surface`: `#F4F7FC` (soft cool-ice container & card backdrop from Prodoc feature cards)
      - `Subtle Accent Wash`: `#E5EDFD` (icon badges, active sidebar pills, selected slot chips)
-     - `Primary Brand Accent (Prodoc Cobalt)`: `#1D5AE6` (hover `#1648C7`, focus ring `rgba(29, 90, 230, 0.28)`)
+     - `Primary Brand Accent (Prodo Cobalt)`: `#1D5AE6` (hover `#1648C7`, focus ring `rgba(29, 90, 230, 0.28)`)
      - `Deep Banner / Hero Cobalt`: `#1E5AE8` with inset surface `#1546C2` (used sparingly on Login brand panel)
      - `Primary Ink`: `#0D1B2A` (track-tight headings & primary values)
      - `Secondary Slate`: `#4B586E` (body copy, descriptions)
@@ -27,7 +27,7 @@
      - `Hairline Border`: `rgba(255, 255, 255, 0.08)` (`#1E2636`)
    - **Semantic Status Tokens (Soft tinted pill background + readable foreground in both themes):**
      - `Ready / Checked-In / Matched`: Emerald (`#10B981` / `#059669`)
-     - `Scheduled`: Prodoc Cobalt (`#1D5AE6` / `#3B7BF6`)
+     - `Scheduled`: Prodo Cobalt (`#1D5AE6` / `#3B7BF6`)
      - `Completed`: Neutral Slate (`#64748B`)
      - `Late Fee / Caution`: Amber (`#D97706`)
      - `Allergy / Denied / No-Show`: Rose (`#E11D48`)
@@ -42,22 +42,22 @@
    - **Bottom-Center Frosted Iridescent Glowing Pill (Matched to Reference `[Image 1]`):**
      - **Placement & Scale:** Fixed at **bottom-center** (`fixed bottom-6 left-1/2 -translate-x-1/2 z-40`), prominently sized (`height: 54px`, `min-width: 210px`, `padding: 7px 22px 7px 8px`, `border-radius: 9999px`) so users notice it immediately on every page without obscuring table rows (pages add `pb-24` bottom safe clearance; `⌘K` keyboard shortcut also toggles it).
      - **Visual Craft:** Frosted translucent liquid-glass capsule (`backdrop-filter: blur(22px) saturate(165%)`, subtle smoky-pearl fill in light mode / translucent slate glass in dark mode) framed by a delicate **prismatic/iridescent 1px rim highlight** (`linear-gradient` specular edge in cobalt, ice-cyan, and warm amber-pearl) and soft ambient elevation shadow.
-     - **Left Emblem Orb & Dynamic Label:** Houses a `38px × 38px` glossy dark circular orb with a metallic specular ring and 4-point star emblem (Prodoc Cobalt + warm coral-amber core), followed by crisp medium-weight label **`Ask Prodoc AI`** (or **`Ask AI · PT-0005`** when on a Patient Chart) and chevron indicator.
-   - **Window-in-Window Workspace (Layout Ported from Chat Reference `[Image 1]` into Prodoc Cobalt):**
+     - **Left Emblem Orb & Dynamic Label:** Houses a `38px × 38px` glossy dark circular orb with a metallic specular ring and 4-point star emblem (Prodo Cobalt + warm coral-amber core), followed by crisp medium-weight label **`Ask Prodo AI`** (or **`Ask AI · PT-0005`** when on a Patient Chart) and chevron indicator.
+   - **Window-in-Window Workspace (Layout Ported from Chat Reference `[Image 1]` into Prodo Cobalt):**
      - Clicking the bottom-center pill springs open a floating dual-pane rounded-2xl window (`width: min(1240px, 90vw)`, `height: min(820px, 85dvh)`, crisp `1px` border + backdrop dim; also accessible via `/assistant` route and expand/close controls in top-right):
      - **Left Sidebar (`256px`, vertical `1px` divider, collapsible on mobile):**
-       - Top `Prodoc AI` emblem.
-       - Full-width solid Prodoc Cobalt (`#1D5AE6`) **`+ New Chat`** button.
+       - Top `Prodo AI` emblem.
+       - Full-width solid Prodo Cobalt (`#1D5AE6`) **`+ New Chat`** button.
        - Quick nav items: **`Search Chats`** (instant client filter over session titles) and **`Clinic Handbook`** (opens quick list of the 14 FAQ policy docs).
        - **`Recent Chats`** list with history icon / `PT-XXXX` badge per thread.
-       - **Bottom-Pinned Role & Privacy Scope Card** (replaces generic SaaS upsell card with a Prodoc Cobalt-tinted card showing active session scope, e.g., *"Dr. Aruna Bhatt · Clinician — Grounded in your permitted patients & clinic handbook"*).
+       - **Bottom-Pinned Role & Privacy Scope Card** (replaces generic SaaS upsell card with a Prodo Cobalt-tinted card showing active session scope, e.g., *"Dr. Aruna Bhatt · Clinician — Grounded in your permitted patients & clinic handbook"*).
      - **Right Main Canvas — Initial / New Chat State:**
        - Vertically centered hero stack:
-         1. `Prodoc AI` emblem.
+         1. `Prodo AI` emblem.
          2. Personalized 2-line heading: **`Welcome back, {FirstName}!`** / **`What can I help you ` `<span class="text-[#1D5AE6]">with today?</span>`**.
          3. **Spacious 2-Row Rounded-2xl Composer Card (`max-w-2xl`, `min-h-[112px]`):**
             - Top input row with sparkle icon + placeholder (`"Ask about a patient, schedule, open slots, or clinic policy..."`).
-            - Bottom action row inside the box: **Left** has a **`+ Pin Patient`** pill button (replaces generic file-attach: opens a quick permitted-patient combobox or displays `[PT-0005 · Meera Krishnan ×]` when launched from a Patient Chart); **Right** has the solid rounded-xl Prodoc Cobalt **Send** button (switches to **Stop** while streaming).
+            - Bottom action row inside the box: **Left** has a **`+ Pin Patient`** pill button (replaces generic file-attach: opens a quick permitted-patient combobox or displays `[PT-0005 · Meera Krishnan ×]` when launched from a Patient Chart); **Right** has the solid rounded-xl Prodo Cobalt **Send** button (switches to **Stop** while streaming).
          4. **Centered 2-Row Pill Grid of 4 Role-Aware Starter Prompts** underneath the composer box (generated per role so every suggestion is permitted).
      - **Right Main Canvas — Active Conversation State:**
        - On sending the first query, the hero greeting and starter pills exit cleanly while the 2-row composer **docks smoothly at the bottom** (`transform` spring), opening the scrollable thread above for the Execution Step Trace, typed UI Blocks, cited answer prose, `[D1]` Source Inspector drawer, and Follow-up Chips.

@@ -84,7 +84,7 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
     );
   });
 
-  it("renders bottom-center Ask Prodoc AI pill and typed patient_card + confirmation_card blocks", async () => {
+  it("renders bottom-center Ask Prodo AI pill and typed patient_card + confirmation_card blocks", async () => {
     const user = userEvent.setup();
     wrap(
       <div>
@@ -129,7 +129,7 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
       </div>
     );
 
-    expect(screen.getByText(/Ask Prodoc AI/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ask Prodo AI/i)).toBeInTheDocument();
     expect(screen.getByText(/\+91 00000 00005/i)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Confirm Booking/i })
@@ -447,7 +447,7 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
     vi.unstubAllGlobals();
   });
 
-  it("opens Window-in-Window modal cleanly when clicking Ask Prodoc AI pill without hook-order crash", async () => {
+  it("opens Window-in-Window modal cleanly when clicking Ask Prodo AI pill without hook-order crash", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
@@ -466,7 +466,7 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
     );
 
     const pillBtn = screen.getByRole("button", {
-      name: /Open Prodoc AI Assistant/i,
+      name: /Open Prodo AI Assistant/i,
     });
     await user.click(pillBtn);
 
@@ -529,7 +529,7 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
     );
 
     await user.click(
-      screen.getByRole("button", { name: /Open Prodoc AI Assistant/i })
+      screen.getByRole("button", { name: /Open Prodo AI Assistant/i })
     );
     expect(await screen.findByText(/Welcome back, Aruna/i)).toBeInTheDocument();
 

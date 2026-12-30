@@ -133,8 +133,8 @@ describe("Login & Role-Tailored Dashboards", () => {
     expect(aside.className).toContain("w-[264px]");
     expect(aside.textContent).toMatch(/SYNTHETIC DATA ONLY/i);
     expect(aside.textContent).toMatch(/Nisha Raghavan/i);
-    // Zero duplicate Ask Prodoc AI bar or duplicate Sidebar view row in aside
-    expect(aside.textContent).not.toMatch(/Ask Prodoc AI/i);
+    // Zero duplicate Ask Prodo AI bar or duplicate Sidebar view row in aside
+    expect(aside.textContent).not.toMatch(/Ask Prodo AI/i);
     expect(aside.textContent).not.toMatch(/Sidebar view/i);
 
     const toggleBtn = screen.getByRole("button", {

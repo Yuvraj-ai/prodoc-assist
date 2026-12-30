@@ -48,6 +48,8 @@ def test_secret_hygiene_pydantic_invariant_and_submission_artifacts() -> None:
 
     # 5. Required submission files & configs exist and parse cleanly
     required_files = [
+        "LICENSE",
+        "COMMERCIAL-LICENSE.md",
         "README.md",
         "docs/ARCHITECTURE.md",
         "docs/LIMITATIONS.md",

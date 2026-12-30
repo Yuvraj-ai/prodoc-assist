@@ -1,6 +1,6 @@
-# prodoc-assist — Prodoc Patient Journey OS (Sunrise Health Clinic)
+# Prodo AI — Patient Journey OS (Sunrise Health Clinic)
 
-A full-stack healthcare outpatient patient & appointment management web application with a **grounded, permission-enforced LangChain + LangGraph AI Assistant**, built for the **Prodoc AI Technical Assessment**.
+A full-stack healthcare outpatient patient & appointment management web application with a **grounded, permission-enforced LangChain + LangGraph AI Assistant**, built for the **Prodo AI Technical Assessment**.
 
 > **Live Deployment:** **[https://prodoc-assist.vercel.app](https://prodoc-assist.vercel.app)**  
 > **Healthcare & AI Safety Notice:** All patient profiles, contact details (`*@example.com`, `+91 00000 000XX`), and clinic operational records in this repository are **100% fictional/synthetic**. The application and AI assistant are strictly operational—they never generate clinical diagnoses, lab interpretations, or treatment recommendations.
@@ -15,7 +15,7 @@ A full-stack healthcare outpatient patient & appointment management web applicat
 | **Environment template** (variable names only, zero secrets) | [`.env.example`](.env.example) |
 | **Database schema & Alembic migration** | [`backend/migrations/versions/0001_initial_schema.py`](backend/migrations/versions/0001_initial_schema.py), [`backend/app/db/models.py`](backend/app/db/models.py) |
 | **Synthetic seed dataset & 14-doc clinic handbook** | [`seed_data/`](seed_data/), [`backend/seed/faq/`](backend/seed/faq/), [`backend/seed/seed.py`](backend/seed/seed.py) |
-| **Architecture note & Excalidraw diagram** (LLM, Hybrid RRF retrieval, 7 AI tools & RBAC) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/prodoc-ai-architecture.excalidraw`](docs/prodoc-ai-architecture.excalidraw) |
+| **Architecture note & Excalidraw diagram** (LLM, Hybrid RRF retrieval, 7 AI tools & RBAC) | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/prodo-ai-architecture.excalidraw`](docs/prodo-ai-architecture.excalidraw) |
 | **Known limitations & trade-offs** | [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) |
 | **Backend & frontend automated tests** (`19` backend + `14` frontend) | [`backend/tests/`](backend/tests/), [`frontend/src/__tests__/`](frontend/src/__tests__/) |
 | **27-case grounding & safety evaluation benchmark (`27/27`)** | [`evals/questions.yaml`](evals/questions.yaml), [`evals/run.py`](evals/run.py), [`evals/RESULTS.md`](evals/RESULTS.md) |
@@ -150,3 +150,14 @@ npm --prefix frontend run build
 # Live 27-case grounding & safety evaluation -> writes evals/RESULTS.md
 ./.venv/bin/python -m evals.run
 ```
+
+---
+
+## License — Dual-Licensed (`AGPL-3.0-only` OR `$15,000 USD` Perpetual Commercial License)
+
+Copyright (c) 2026 Yuvraj (`@Yuvraj-ai`).
+
+This repository is **dual-licensed**:
+
+1. **Open-Source Network Copyleft (`AGPL-3.0-only`)** — See [`LICENSE`](LICENSE). Because Prodo AI is a networked web application, deploying modified or combined versions in production or over a network requires making the **Complete Corresponding Source Code** of your entire application publicly available under **`AGPL-3.0-only`** (including Section 13 Remote Network Interaction obligations).
+2. **Perpetual Commercial License (`$15,000 USD` one-time fee)** — See [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md). Any company or organization wishing to deploy this software in production or integrate it into closed-source/proprietary systems without open-sourcing their codebase must purchase a permanent commercial license for **`$15,000 USD`**.

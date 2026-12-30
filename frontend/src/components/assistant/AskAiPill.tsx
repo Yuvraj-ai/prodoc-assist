@@ -21,7 +21,7 @@ export function AskAiPill() {
       <button
         type="button"
         onClick={() => openAssistant(pageContextPatient ?? undefined)}
-        aria-label="Open Prodoc AI Assistant"
+        aria-label="Open Prodo AI Assistant"
         className="pointer-events-auto ask-ai-iridescent-pill ask-ai-pill-motion h-[54px] min-w-[244px] pl-2 pr-4 rounded-full flex items-center justify-between gap-3.5 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
       >
         {/* Left Glossy Dark Metallic-Rimmed Orb + 4-Point Star Emblem */}
@@ -57,8 +57,8 @@ export function AskAiPill() {
         {/* Crisp High-Contrast White Label */}
         <span className="font-semibold text-[14.5px] tracking-tight text-white whitespace-nowrap">
           {pageContextPatient
-            ? `Ask Prodoc AI · ${pageContextPatient.patient_code}`
-            : "Ask Prodoc AI"}
+            ? `Ask Prodo AI · ${pageContextPatient.patient_code}`
+            : "Ask Prodo AI"}
         </span>
 
         {/* Shortcut + Chevron */}

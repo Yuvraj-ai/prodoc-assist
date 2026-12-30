@@ -816,7 +816,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
           <div className="h-12 px-5 border-b border-line bg-surface flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-medium text-ink-muted">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span>Prodoc Assistant</span>
+              <span>Prodo AI</span>
             </div>
             <div className="flex items-center gap-1.5">
               <button

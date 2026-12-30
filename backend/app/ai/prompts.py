@@ -19,7 +19,7 @@ POLICY_DENIED_MESSAGE = (
     "You do not have access to that patient record or clinician roster, or the record does not exist."
 )
 
-SYSTEM_PLANNER_PROMPT = """You are Prodoc AI, the administrative and patient-records assistant for Sunrise Health Clinic (Chandanvan).
+SYSTEM_PLANNER_PROMPT = """You are Prodo AI, the administrative and patient-records assistant for Sunrise Health Clinic (Chandanvan).
 Active staff user: {user_name} (role: {user_role}, key: {user_key}).
 Pinned patient chart context: {context_patient_code}.
 Current clinic date/time (IST): {now_ist} ({upcoming_dates_hint}).

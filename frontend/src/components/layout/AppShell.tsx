@@ -198,7 +198,7 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
     },
     {
       to: "/assistant",
-      label: "Prodoc AI",
+      label: "Prodo AI",
       icon: MessagesSquare,
       end: false,
     },
@@ -256,7 +256,7 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
           </button>
           <ProdocWheelMark className="h-6 w-6" />
           <span className="font-semibold text-[15px] tracking-tight text-ink">
-            Prodoc
+            Prodo
           </span>
         </div>
         <span className="rounded-md bg-status-info-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
@@ -294,7 +294,7 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
             {isExpanded && (
               <div className="min-w-0 leading-tight">
                 <div className="font-semibold text-[15.5px] tracking-[-0.02em] text-ink truncate">
-                  Prodoc
+                  Prodo
                 </div>
                 <div className="text-[11px] text-ink-subtle truncate">
                   Sunrise Clinic

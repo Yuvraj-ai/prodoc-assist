@@ -1,6 +1,6 @@
-# Architecture Note — Prodoc Patient Journey OS
+# Architecture Note — Prodo AI — Patient Journey OS
 
-> **Interactive Diagram:** Open [`docs/prodoc-ai-architecture.excalidraw`](prodoc-ai-architecture.excalidraw) in [Excalidraw](https://excalidraw.com) (`Ctrl+O` or drag-and-drop, toggle Dark Mode with `Alt+Shift+D`) for the full end-to-end LangChain 1.x / LangGraph agent, Hybrid RRF retrieval, and 5-layer guardrail flow.
+> **Interactive Diagram:** Open [`docs/prodo-ai-architecture.excalidraw`](prodo-ai-architecture.excalidraw) in [Excalidraw](https://excalidraw.com) (`Ctrl+O` or drag-and-drop, toggle Dark Mode with `Alt+Shift+D`) for the full end-to-end LangChain 1.x / LangGraph agent, Hybrid RRF retrieval, and 5-layer guardrail flow.
 
 ## 1. System Topology
 

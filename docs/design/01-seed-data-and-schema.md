@@ -7,7 +7,7 @@
 
 ## 1. Assignment Brief Coverage in Schema & Seed Data
 
-| Prodoc AI Brief Requirement | How Schema & Seed Data Cover It |
+| Prodo AI Brief Requirement | How Schema & Seed Data Cover It |
 |---|---|
 | Synthetic patient records (ID, name, DOB, contact, search) | `patients` table (`PT-0001` sequence, `pg_trgm` name index, phone/code lookup, 36 fictional patients) |
 | Appointments (date/time, clinician, reason, status, date validation) | `appointments` table (`BK-0001` sequence, IST slot `CHECK`, partial unique double-booking index, 90 seeded visits) |

@@ -9,7 +9,7 @@
 
 1. **Vercel Topology (`6A`):** **Single Vercel Project** serving Vite (`frontend/dist`) from CDN and FastAPI via a thin `/api/index.py` ASGI entrypoint on the **same origin** (`httpOnly; SameSite=Lax; Secure` cookies work natively across Safari/iOS/desktop). Two-project proxy config kept documented as an instant Phase 0 fallback.
 2. **Evaluation Suite (`6B`):** **26-Question Deterministic Eval Suite (`evals/questions.yaml` + `evals/run.py`)** — keeps all 16 original benchmark questions untouched and adds 10 cases covering the 14-document handbook paraphrases, `dr_c` Pediatrics RBAC, shared-care (`PT-0018` allowed) vs cancelled-appointment (`PT-0030` denied), slot availability, human-confirmed booking proposal (`0` DB writes), and medical-advice refusal.
-3. **Offline Reviewer Bonus (`6C`):** **`docker-compose.yml`** (`pgvector/pgvector:pg16` + `backend` [migrate + seed + uvicorn] + `frontend`) included alongside Neon Cloud setup, completing all 6 optional bonus items in the Prodoc AI brief.
+3. **Offline Reviewer Bonus (`6C`):** **`docker-compose.yml`** (`pgvector/pgvector:pg16` + `backend` [migrate + seed + uvicorn] + `frontend`) included alongside Neon Cloud setup, completing all 6 optional bonus items in the Prodo AI brief.
 
 ---
 
