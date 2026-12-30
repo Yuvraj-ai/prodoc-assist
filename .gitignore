@@ -27,5 +27,6 @@ frontend/tsconfig.tsbuildinfo
 # Platform & local agent state
 .vercel/
 .superpowers/
+docs/superpowers/
 .DS_Store
 .directory
