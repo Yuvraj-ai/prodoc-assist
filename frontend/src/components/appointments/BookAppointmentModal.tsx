@@ -155,17 +155,17 @@ export function BookAppointmentModal({
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-[var(--bg-raised)] border border-[var(--border-subtle)] p-6 shadow-2xl animate-modal-pop">
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
+      <div className="relative z-10 w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface-raised border border-line p-6 shadow-2xl animate-scale-in">
+        <div className="flex items-center justify-between pb-4 border-b border-line">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[var(--bg-accent-wash)] text-[var(--accent-primary)] flex items-center justify-center">
+            <div className="h-9 w-9 rounded-xl bg-status-info-soft text-primary flex items-center justify-center">
               <CalendarPlus className="h-4 w-4" />
             </div>
             <div>
               <h2 className="text-base font-semibold">
                 Schedule Outpatient Appointment
               </h2>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-xs text-ink-subtle">
                 30-minute IST slots (`09:00–17:30`) · Max 30 days ahead
               </p>
             </div>
@@ -173,7 +173,7 @@ export function BookAppointmentModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center cursor-pointer"
+            className="h-8 w-8 rounded-lg border border-line flex items-center justify-center cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -188,11 +188,11 @@ export function BookAppointmentModal({
         <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
           {/* Patient Selection */}
           <div>
-            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+            <label className="block text-xs font-medium text-ink-muted mb-1">
               Patient *
             </label>
             {prefillPatientCode ? (
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-tinted)] px-3.5 py-2 text-sm font-mono-num font-medium">
+              <div className="rounded-xl border border-line bg-surface-muted px-3.5 py-2 text-sm font-mono-num font-medium">
                 {prefillPatientCode}
               </div>
             ) : (
@@ -202,12 +202,12 @@ export function BookAppointmentModal({
                   value={patientSearch}
                   onChange={(e) => setPatientSearch(e.target.value)}
                   placeholder="Filter by name or PT-XXXX..."
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+                  className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-xs"
                 />
                 <select
                   value={patientCode}
                   onChange={(e) => setPatientCode(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
                 >
                   <option value="">Select permitted patient...</option>
                   {(patientOptions?.items || []).map((p) => (
@@ -222,7 +222,7 @@ export function BookAppointmentModal({
 
           <div className="grid sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+              <label className="block text-xs font-medium text-ink-muted mb-1">
                 Clinician *
               </label>
               <select
@@ -232,7 +232,7 @@ export function BookAppointmentModal({
                   setClinicianKey(e.target.value);
                   setTimeIst("");
                 }}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm disabled:opacity-70"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm disabled:opacity-70"
               >
                 {clinicians.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -243,7 +243,7 @@ export function BookAppointmentModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+              <label className="block text-xs font-medium text-ink-muted mb-1">
                 Date (IST, up to +30 days) *
               </label>
               <input
@@ -253,7 +253,7 @@ export function BookAppointmentModal({
                   setDateIst(e.target.value);
                   setTimeIst("");
                 }}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-mono-num"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm font-mono-num"
               />
             </div>
           </div>
@@ -261,7 +261,7 @@ export function BookAppointmentModal({
           {/* 18-Slot Visual IST Grid */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
+              <label className="text-xs font-medium text-ink-muted">
                 Available 30-Minute IST Slots *
               </label>
               {loadingSlots && (
@@ -282,10 +282,10 @@ export function BookAppointmentModal({
                       selected
                         ? "bg-[#1D5AE6] text-white border-[#1D5AE6]"
                         : isAvail
-                        ? "bg-[var(--bg-canvas)] border-[var(--border-subtle)] hover:border-[#1D5AE6] text-[var(--text-primary)] cursor-pointer"
+                        ? "bg-canvas border-line hover:border-[#1D5AE6] text-ink cursor-pointer"
                         : slot.state === "booked"
                         ? "bg-rose-500/8 border-rose-500/20 text-rose-500/70 line-through cursor-not-allowed"
-                        : "bg-[var(--bg-tinted)] border-transparent text-[var(--text-muted)] opacity-50 cursor-not-allowed"
+                        : "bg-surface-muted border-transparent text-ink-subtle opacity-50 cursor-not-allowed"
                     }`}
                   >
                     {slot.time_ist}
@@ -298,22 +298,22 @@ export function BookAppointmentModal({
           {/* Visit Type + Published Tariff Hint */}
           <div className="grid sm:grid-cols-2 gap-3.5 items-end">
             <div>
-              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+              <label className="block text-xs font-medium text-ink-muted mb-1">
                 Visit Category *
               </label>
               <select
                 value={visitType}
                 onChange={(e) => setVisitType(e.target.value as VisitType)}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               >
                 <option value="new_consultation">New Consultation</option>
                 <option value="follow_up">Follow-Up (within 15 days)</option>
                 <option value="routine_review">Routine Review</option>
               </select>
             </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-tinted)] px-3.5 py-2 flex items-center justify-between text-xs">
-              <span className="text-[var(--text-secondary)]">Published Tariff:</span>
-              <span className="font-mono-num font-semibold text-[var(--accent-primary)] inline-flex items-center">
+            <div className="rounded-xl border border-line bg-surface-muted px-3.5 py-2 flex items-center justify-between text-xs">
+              <span className="text-ink-muted">Published Tariff:</span>
+              <span className="font-mono-num font-semibold text-primary inline-flex items-center">
                 <IndianRupee className="h-3 w-3" />
                 {estimatedFee}
               </span>
@@ -321,7 +321,7 @@ export function BookAppointmentModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+            <label className="block text-xs font-medium text-ink-muted mb-1">
               Visit Reason *
             </label>
             <input
@@ -332,15 +332,15 @@ export function BookAppointmentModal({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Follow-up blood pressure and lab report check"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
             />
           </div>
 
-          <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2.5">
+          <div className="pt-4 border-t border-line flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium cursor-pointer"
+              className="rounded-xl border border-line px-4 py-2 text-xs font-medium cursor-pointer"
             >
               Cancel
             </button>

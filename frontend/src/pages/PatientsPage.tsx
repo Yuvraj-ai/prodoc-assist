@@ -19,7 +19,18 @@ import type {
 import { useAuth } from "../context/AuthContext";
 import { useAssistant } from "../context/AssistantContext";
 import { PatientFormModal } from "../components/patients/PatientFormModal";
+import { Badge } from "../components/ui/StatusBadge";
+import { Button } from "../components/ui/Button";
+import {
+  Table,
+  TableFooter,
+  TableFrame,
+  Td,
+  Th,
+  Tr,
+} from "../components/ui/Table";
 import { SectionLoader } from "../components/ui/MotionAndLoaders";
+import { cn } from "../lib/utils";
 
 export function PatientsPage() {
   const { session } = useAuth();
@@ -49,7 +60,7 @@ export function PatientsPage() {
   }
   if (onlyAllergies) queryParams.set("has_allergies", "true");
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: [
       "patients",
       session?.user.key,
@@ -64,37 +75,37 @@ export function PatientsPage() {
       ),
   });
 
-  const totalPages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
+  const totalPages = data
+    ? Math.max(1, Math.ceil(data.total / data.page_size))
+    : 1;
 
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
-            {isClinician ? "My Permitted Patient Roster" : "Clinic-Wide Patient Registry"}
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight mt-1">
+          <Badge variant="outline">
+            {isClinician
+              ? "My Permitted Patient Roster"
+              : "Clinic-Wide Patient Registry"}
+          </Badge>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink mt-1.5">
             Patients Directory
           </h1>
         </div>
 
         {session?.capabilities.can_create_patient && (
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#1D5AE6] hover:bg-[#1648C7] text-white px-4 py-2.5 text-sm font-medium transition cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="w-4 h-4" />
             <span>Register Patient</span>
-          </button>
+          </Button>
         )}
       </div>
 
-      {/* Filter Bar */}
-      <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-4 flex flex-wrap items-center gap-3">
+      {/* Filter Row (Mokinjay FilterBar style) */}
+      <div className="rounded-xl bg-surface border border-line px-3.5 py-2.5 flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="h-4 w-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
@@ -102,8 +113,8 @@ export function PatientsPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by PT-XXXX code, patient name, or phone..."
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] pl-10 pr-3.5 py-2 text-sm focus:outline-none focus:border-[#1D5AE6]"
+            placeholder="Search by PT-XXXX code, patient name, or phone…"
+            className="w-full rounded-lg border border-line bg-surface-muted/45 pl-9 pr-3 py-1.5 text-[13px] text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -114,7 +125,7 @@ export function PatientsPage() {
               setClinicianFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium"
+            className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink"
           >
             <option value="">All Primary Clinicians</option>
             {clinicians.map((c) => (
@@ -131,177 +142,160 @@ export function PatientsPage() {
             setOnlyAllergies((v) => !v);
             setPage(1);
           }}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition cursor-pointer ${
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium transition-colors cursor-pointer",
             onlyAllergies
-              ? "border-rose-500/40 bg-rose-500/12 text-rose-700 dark:text-rose-300"
-              : "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-tinted)]"
-          }`}
+              ? "border-status-error/35 bg-status-error-soft text-status-error"
+              : "border-line text-ink-muted hover:text-ink hover:bg-surface-muted"
+          )}
         >
-          <AlertTriangle className="h-3.5 w-3.5" />
+          <AlertTriangle className="w-3.5 h-3.5" />
           <span>Has Allergy Alerts</span>
         </button>
       </div>
 
-      {/* Table / States */}
       {isLoading ? (
-        <SectionLoader label="Loading permitted patient profiles..." />
+        <SectionLoader label="Loading permitted patient profiles…" />
       ) : isError ? (
-        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 flex items-center justify-between">
-          <span className="text-sm font-medium text-rose-700 dark:text-rose-300">
+        <div className="rounded-xl border border-status-error/30 bg-status-error-soft p-5 flex items-center justify-between">
+          <span className="text-[13px] font-medium text-status-error">
             Could not load patient directory.
           </span>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="rounded-xl bg-[#1D5AE6] text-white px-3.5 py-1.5 text-xs font-medium"
-          >
+          <Button size="sm" onClick={() => void refetch()}>
             Retry
-          </button>
+          </Button>
         </div>
       ) : !data || data.items.length === 0 ? (
-        <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-12 text-center">
-          <UsersRound className="h-9 w-9 text-[var(--text-muted)] mx-auto" />
-          <h3 className="font-semibold text-base mt-3">
+        <div className="rounded-xl bg-surface border border-line py-14 px-6 text-center">
+          <UsersRound className="w-8 h-8 text-ink-subtle mx-auto" />
+          <h3 className="font-semibold text-[15px] text-ink mt-3">
             No permitted patients match your filters
           </h3>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <p className="text-[12.5px] text-ink-muted mt-1">
             Adjust search terms or register a new synthetic patient record.
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden">
+        <TableFrame className={cn(isFetching && "opacity-75 transition-opacity")}>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <Table>
               <thead>
-                <tr className="border-b border-[var(--border-subtle)] text-left text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">
-                  <th className="py-3 px-5">Code</th>
-                  <th className="py-3 px-4">Patient</th>
-                  <th className="py-3 px-4">Phone</th>
-                  <th className="py-3 px-4">Intake Alerts</th>
-                  <th className="py-3 px-4">Care Assignment</th>
-                  <th className="py-3 px-4">Next Visit</th>
-                  <th className="py-3 px-5 text-right">AI</th>
+                <tr>
+                  <Th>Code</Th>
+                  <Th>Patient</Th>
+                  <Th>Phone</Th>
+                  <Th>Intake Alerts</Th>
+                  <Th>Care Assignment</Th>
+                  <Th>Next Visit</Th>
+                  <Th numeric>AI</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)]">
+              <tbody>
                 {data.items.map((p) => (
-                  <tr
+                  <Tr
                     key={p.patient_code}
                     onClick={() => navigate(`/patients/${p.patient_code}`)}
-                    className="hover:bg-[var(--bg-tinted)]/70 transition cursor-pointer"
                   >
-                    <td className="py-3.5 px-5 font-mono-num font-semibold text-[var(--accent-primary)] whitespace-nowrap">
+                    <Td mono className="font-semibold text-primary whitespace-nowrap">
                       {p.patient_code}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </Td>
+                    <Td>
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold">{p.name}</span>
+                        <span className="font-medium text-ink">{p.name}</span>
                         {p.is_minor && (
-                          <span className="rounded-md bg-[#1D5AE6]/10 text-[#1D5AE6] dark:text-blue-300 px-1.5 py-0.5 text-[10px] font-semibold">
-                            Minor &lt;18
-                          </span>
+                          <Badge tone="info">Minor &lt;18</Badge>
                         )}
                       </div>
-                      <div className="text-xs text-[var(--text-muted)] font-mono-num">
+                      <div className="text-[11.5px] text-ink-subtle font-mono-num">
                         {p.age}y · {p.gender} · DOB {p.dob}
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono-num text-xs whitespace-nowrap">
+                    </Td>
+                    <Td mono className="whitespace-nowrap text-ink-muted">
                       {p.phone}
-                    </td>
-                    <td className="py-3.5 px-4">
+                    </Td>
+                    <Td>
                       {p.allergies.length === 0 ? (
-                        <span className="text-xs text-[var(--text-muted)]">
-                          None recorded
-                        </span>
+                        <span className="text-[12px] text-ink-subtle">—</span>
                       ) : (
                         <div className="flex flex-wrap gap-1">
                           {p.allergies.map((a) => (
-                            <span
-                              key={a}
-                              className="rounded-md bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/25 px-2 py-0.5 text-[11px] font-medium"
-                            >
+                            <Badge key={a} tone="danger">
                               {a}
-                            </span>
+                            </Badge>
                           ))}
                         </div>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
+                    </Td>
+                    <Td className="whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-medium">
+                        <span className="text-[13px] text-ink">
                           {p.primary_clinician.name}
                         </span>
                         {p.is_shared_care && (
-                          <span className="rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 px-1.5 py-0.5 text-[10px] font-semibold">
-                            Shared Care
-                          </span>
+                          <Badge tone="success">Shared Care</Badge>
                         )}
                       </div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
+                      <div className="text-[11px] text-ink-subtle">
                         {p.primary_clinician.room_number}
                       </div>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono-num text-xs whitespace-nowrap text-[var(--text-secondary)]">
+                    </Td>
+                    <Td mono className="whitespace-nowrap text-ink-muted">
                       {p.next_appointment_ist || "—"}
-                    </td>
-                    <td
-                      className="py-3.5 px-5 text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
+                    </Td>
+                    <Td numeric onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
                         onClick={() =>
                           openAssistant({
                             patient_code: p.patient_code,
                             name: p.name,
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] hover:border-[#1D5AE6] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition cursor-pointer"
                       >
-                        <Sparkles className="h-3 w-3" />
+                        <Sparkles className="w-3.5 h-3.5 text-primary" />
                         <span>Ask</span>
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </Td>
+                  </Tr>
                 ))}
               </tbody>
-            </table>
+            </Table>
           </div>
 
-          {/* Pagination Footer */}
-          <div className="px-5 py-3 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs text-[var(--text-secondary)]">
+          <TableFooter>
             <span>
-              Showing{" "}
-              <span className="font-mono-num font-semibold">
-                {data.items.length}
-              </span>{" "}
-              of <span className="font-mono-num font-semibold">{data.total}</span>{" "}
-              permitted patients
+              {(page - 1) * data.page_size + 1}–
+              {Math.min(page * data.page_size, data.total)} of{" "}
+              <span className="font-mono-num text-ink font-medium">
+                {data.total}
+              </span>
             </span>
-            <div className="flex items-center gap-2">
+            <span className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                aria-label="Previous page"
+                className="rounded-md border border-line p-1 disabled:opacity-40 cursor-pointer hover:bg-surface-muted"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <span className="font-mono-num">
-                Page {page} / {totalPages}
+                Page {page} of {totalPages}
               </span>
               <button
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center disabled:opacity-40 cursor-pointer"
+                aria-label="Next page"
+                className="rounded-md border border-line p-1 disabled:opacity-40 cursor-pointer hover:bg-surface-muted"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
-            </div>
-          </div>
-        </div>
+            </span>
+          </TableFooter>
+        </TableFrame>
       )}
 
       <PatientFormModal

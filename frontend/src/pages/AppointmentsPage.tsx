@@ -147,7 +147,7 @@ export function AppointmentsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+          <div className="text-xs font-semibold uppercase tracking-wider text-primary">
             09:00–18:00 IST · 30-Minute Consultation Grid
           </div>
           <h1 className="text-2xl font-semibold tracking-tight mt-1">
@@ -157,14 +157,14 @@ export function AppointmentsPage() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Segmented Board | List Toggle */}
-          <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+          <div className="inline-flex rounded-xl border border-line bg-surface p-1">
             <button
               type="button"
               onClick={() => setViewMode("board")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                 viewMode === "board"
                   ? "bg-[#1D5AE6] text-white"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  : "text-ink-muted hover:text-ink"
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -176,7 +176,7 @@ export function AppointmentsPage() {
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
                 viewMode === "list"
                   ? "bg-[#1D5AE6] text-white"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  : "text-ink-muted hover:text-ink"
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -201,14 +201,14 @@ export function AppointmentsPage() {
       </div>
 
       {/* Shared Unified Filter Bar */}
-      <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-surface border border-line p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           {viewMode === "board" && (
-            <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1">
+            <div className="inline-flex items-center gap-1 rounded-xl border border-line bg-canvas p-1">
               <button
                 type="button"
                 onClick={() => setBoardDate((d) => shiftDateIso(d, -1))}
-                className="h-7 w-7 rounded-lg flex items-center justify-center hover:bg-[var(--bg-tinted)] cursor-pointer"
+                className="h-7 w-7 rounded-lg flex items-center justify-center hover:bg-surface-muted cursor-pointer"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -228,7 +228,7 @@ export function AppointmentsPage() {
               <button
                 type="button"
                 onClick={() => setBoardDate((d) => shiftDateIso(d, 1))}
-                className="h-7 w-7 rounded-lg flex items-center justify-center hover:bg-[var(--bg-tinted)] cursor-pointer"
+                className="h-7 w-7 rounded-lg flex items-center justify-center hover:bg-surface-muted cursor-pointer"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -242,7 +242,7 @@ export function AppointmentsPage() {
                 setClinicianFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium"
+              className="rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-medium"
             >
               <option value="">All Clinicians</option>
               {clinicians.map((c) => (
@@ -259,7 +259,7 @@ export function AppointmentsPage() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium"
+            className="rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-medium"
           >
             <option value="">All Statuses</option>
             <option value="scheduled">Scheduled</option>
@@ -277,11 +277,11 @@ export function AppointmentsPage() {
               setPage(1);
             }}
             placeholder="Filter PT-XXXX..."
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-mono-num w-36"
+            className="rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-mono-num w-36"
           />
         </div>
 
-        <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted cursor-pointer">
           <input
             type="checkbox"
             checked={hideCompleted}
@@ -295,37 +295,66 @@ export function AppointmentsPage() {
       {isLoading ? (
         <SectionLoader label="Loading clinic schedule grid..." />
       ) : viewMode === "board" ? (
-        /* Mode A: Day Slot Board */
-        <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-x-auto">
-          <table className="w-full text-sm border-collapse min-w-[680px]">
+        /* Mode A: Day Slot Board (Desktop multi-column + Mobile clinician tabs, zero horizontal overflow) */
+        <div className="space-y-3">
+          {!isClinician && clinicians.length > 1 && (
+            <div className="flex sm:hidden gap-1.5 overflow-x-auto pb-1">
+              {clinicians.map((c) => {
+                const activeKey = clinicianFilter || clinicians[0]?.key;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => setClinicianFilter(c.key)}
+                    className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                      activeKey === c.key
+                        ? "bg-primary text-primary-fg border-primary"
+                        : "bg-surface border-line text-ink-muted"
+                    }`}
+                  >
+                    {c.name.replace("Dr. ", "Dr. ")} · {c.room_number}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="rounded-xl bg-surface border border-line overflow-x-auto">
+          <table className="w-full text-sm border-collapse sm:min-w-[640px]">
             <thead>
-              <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-tinted)]/60">
-                <th className="py-3 px-4 text-left text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-24">
+              <tr className="border-b border-line bg-surface-muted/60">
+                <th className="py-3 px-3 sm:px-4 text-left text-xs font-semibold uppercase tracking-wider text-ink-subtle w-20 sm:w-24">
                   IST Slot
                 </th>
-                {visibleClinicians.map((clin) => (
-                  <th key={clin.key} className="py-3 px-4 text-left">
-                    <div className="font-semibold text-sm">{clin.name}</div>
-                    <div className="text-xs font-normal text-[var(--text-muted)]">
+                {visibleClinicians.map((clin, idx) => (
+                  <th
+                    key={clin.key}
+                    className={`py-3 px-3 sm:px-4 text-left ${
+                      !clinicianFilter && idx > 0 ? "hidden sm:table-cell" : ""
+                    }`}
+                  >
+                    <div className="font-semibold text-sm text-ink">{clin.name}</div>
+                    <div className="text-xs font-normal text-ink-subtle">
                       {clin.specialty} · {clin.room_number}
                     </div>
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)]">
+            <tbody className="divide-y divide-line">
               {DAILY_SLOTS.map((slotTime) => (
                 <tr key={slotTime} className="group">
-                  <td className="py-2.5 px-4 font-mono-num text-xs font-semibold text-[var(--text-secondary)] align-top">
+                  <td className="py-2.5 px-3 sm:px-4 font-mono-num text-xs font-semibold text-ink-muted align-top">
                     {slotTime}
                   </td>
-                  {visibleClinicians.map((clin) => {
+                  {visibleClinicians.map((clin, idx) => {
+                    const mobileHide =
+                      !clinicianFilter && idx > 0 ? "hidden sm:table-cell" : "";
                     const booked = activeByClinSlot.get(
                       `${clin.key}:${slotTime}`
                     );
                     if (!booked) {
                       return (
-                        <td key={clin.key} className="p-1.5 align-top">
+                        <td key={clin.key} className={`p-1.5 align-top ${mobileHide}`}>
                           <button
                             type="button"
                             onClick={() =>
@@ -336,7 +365,7 @@ export function AppointmentsPage() {
                                 timeIst: slotTime,
                               })
                             }
-                            className="w-full min-h-[54px] rounded-xl border border-dashed border-[var(--border-subtle)] hover:border-[#1D5AE6] hover:bg-[var(--bg-accent-wash)]/40 px-3 py-2 text-left text-xs text-[var(--text-muted)] hover:text-[var(--accent-primary)] flex items-center justify-between transition cursor-pointer"
+                            className="w-full min-h-[50px] rounded-lg border border-dashed border-line hover:border-primary hover:bg-status-info-soft/50 px-3 py-2 text-left text-xs text-ink-subtle hover:text-primary flex items-center justify-between transition cursor-pointer"
                           >
                             <span>Open Slot</span>
                             <span className="inline-flex items-center gap-0.5 font-medium">
@@ -349,21 +378,21 @@ export function AppointmentsPage() {
                     }
 
                     return (
-                      <td key={clin.key} className="p-1.5 align-top">
-                        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-tinted)] p-3 border-l-4 border-l-[#1D5AE6]">
+                      <td key={clin.key} className={`p-1.5 align-top ${mobileHide}`}>
+                        <div className="rounded-lg border border-line bg-surface-muted/75 p-3 border-l-4 border-l-primary">
                           <div className="flex items-center justify-between gap-2">
                             <Link
                               to={`/patients/${booked.patient_code}`}
                               className="font-semibold text-xs hover:text-[#1D5AE6]"
                             >
                               {booked.patient_name}{" "}
-                              <span className="font-mono-num text-[var(--text-muted)]">
+                              <span className="font-mono-num text-ink-subtle">
                                 ({booked.patient_code})
                               </span>
                             </Link>
                             <StatusBadge status={booked.status} />
                           </div>
-                          <div className="text-[11px] text-[var(--text-secondary)] mt-1 line-clamp-1">
+                          <div className="text-[11px] text-ink-muted mt-1 line-clamp-1">
                             {formatVisitType(booked.visit_type)} · {booked.reason}
                           </div>
                           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -395,7 +424,7 @@ export function AppointmentsPage() {
                               <button
                                 type="button"
                                 onClick={() => setCancelTarget(booked)}
-                                className="rounded-md border border-[var(--border-strong)] px-2 py-0.5 text-[11px] font-medium hover:text-rose-600 cursor-pointer"
+                                className="rounded-md border border-line-strong px-2 py-0.5 text-[11px] font-medium hover:text-rose-600 cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -409,19 +438,20 @@ export function AppointmentsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       ) : (
         /* Mode B: Filterable Multi-Day List View */
-        <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden">
+        <div className="rounded-2xl bg-surface border border-line overflow-hidden">
           {items.length === 0 ? (
-            <div className="p-12 text-center text-sm text-[var(--text-muted)]">
+            <div className="p-12 text-center text-sm text-ink-subtle">
               No appointments match the current filter criteria.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--border-subtle)] text-left text-xs font-medium text-[var(--text-muted)] uppercase tracking-wider">
+                  <tr className="border-b border-line text-left text-xs font-medium text-ink-subtle uppercase tracking-wider">
                     <th className="py-3 px-5">Booking & IST Slot</th>
                     <th className="py-3 px-4">Patient</th>
                     <th className="py-3 px-4">Clinician</th>
@@ -430,14 +460,14 @@ export function AppointmentsPage() {
                     <th className="py-3 px-5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-subtle)]">
+                <tbody className="divide-y divide-line">
                   {items.map((a) => (
                     <tr
                       key={a.booking_ref}
-                      className="hover:bg-[var(--bg-tinted)]/60"
+                      className="hover:bg-surface-muted/60"
                     >
                       <td className="py-3.5 px-5 whitespace-nowrap">
-                        <div className="font-mono-num font-semibold text-xs text-[var(--accent-primary)]">
+                        <div className="font-mono-num font-semibold text-xs text-primary">
                           {a.booking_ref}
                         </div>
                         <div className="font-mono-num text-xs">
@@ -451,13 +481,13 @@ export function AppointmentsPage() {
                         >
                           {a.patient_name}
                         </Link>
-                        <div className="font-mono-num text-xs text-[var(--text-muted)]">
+                        <div className="font-mono-num text-xs text-ink-subtle">
                           {a.patient_code}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-xs">
                         <div className="font-medium">{a.clinician_name}</div>
-                        <div className="text-[var(--text-muted)]">
+                        <div className="text-ink-subtle">
                           {a.room_number}
                         </div>
                       </td>
@@ -465,7 +495,7 @@ export function AppointmentsPage() {
                         <div className="font-medium">
                           {formatVisitType(a.visit_type)}
                         </div>
-                        <div className="text-[var(--text-secondary)]">
+                        <div className="text-ink-muted">
                           {a.reason}
                         </div>
                       </td>
@@ -501,7 +531,7 @@ export function AppointmentsPage() {
                             <button
                               type="button"
                               onClick={() => setCancelTarget(a)}
-                              className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium hover:text-rose-600 cursor-pointer"
+                              className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium hover:text-rose-600 cursor-pointer"
                             >
                               Cancel
                             </button>

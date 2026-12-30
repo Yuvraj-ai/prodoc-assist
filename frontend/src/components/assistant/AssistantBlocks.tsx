@@ -77,9 +77,9 @@ function ConfirmationCard({ data }: { data: Record<string, unknown> }) {
   };
 
   return (
-    <div className="rounded-2xl border border-[#1D5AE6]/35 bg-[var(--bg-accent-wash)]/55 p-4 space-y-3 text-xs">
+    <div className="rounded-2xl border border-[#1D5AE6]/35 bg-status-info-soft/55 p-4 space-y-3 text-xs">
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-sm text-[var(--accent-primary)]">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-sm text-primary">
           <CalendarCheck className="h-4 w-4" />
           <span>
             {isBooking
@@ -87,32 +87,32 @@ function ConfirmationCard({ data }: { data: Record<string, unknown> }) {
               : "Confirm Appointment Cancellation"}
           </span>
         </span>
-        <span className="rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2.5 py-0.5 text-[11px] font-medium">
+        <span className="rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11px] font-medium">
           Human Confirmation Required
         </span>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3">
+      <div className="grid sm:grid-cols-2 gap-2 rounded-xl bg-surface border border-line p-3">
         <div>
-          <span className="text-[var(--text-muted)]">Patient:</span>{" "}
+          <span className="text-ink-subtle">Patient:</span>{" "}
           <span className="font-semibold">
             {String(data.patient_name)} ({String(data.patient_code)})
           </span>
         </div>
         <div>
-          <span className="text-[var(--text-muted)]">Clinician:</span>{" "}
+          <span className="text-ink-subtle">Clinician:</span>{" "}
           <span className="font-medium">{String(data.clinician_name)}</span>
         </div>
         {isBooking ? (
           <>
             <div>
-              <span className="text-[var(--text-muted)]">Slot (IST):</span>{" "}
+              <span className="text-ink-subtle">Slot (IST):</span>{" "}
               <span className="font-mono-num font-semibold">
                 {String(data.date_ist)} · {String(data.time_ist)}
               </span>
             </div>
             <div>
-              <span className="text-[var(--text-muted)]">Tariff:</span>{" "}
+              <span className="text-ink-subtle">Tariff:</span>{" "}
               <span className="font-mono-num font-semibold">
                 INR {String(data.estimated_fee_inr)}
               </span>{" "}
@@ -122,13 +122,13 @@ function ConfirmationCard({ data }: { data: Record<string, unknown> }) {
         ) : (
           <>
             <div>
-              <span className="text-[var(--text-muted)]">Booking Ref:</span>{" "}
+              <span className="text-ink-subtle">Booking Ref:</span>{" "}
               <span className="font-mono-num font-semibold">
                 {String(data.booking_ref)}
               </span>
             </div>
             <div>
-              <span className="text-[var(--text-muted)]">Late Fee:</span>{" "}
+              <span className="text-ink-subtle">Late Fee:</span>{" "}
               <span className="font-mono-num font-semibold">
                 {data.late_fee_applies ? "INR 200 (<24h)" : "INR 0"}
               </span>
@@ -175,11 +175,11 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
           return (
             <div
               key={idx}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5 shadow-xs"
+              className="rounded-2xl border border-line bg-surface p-4 space-y-2.5 shadow-xs"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-[var(--bg-accent-wash)] text-[var(--accent-primary)] flex items-center justify-center shrink-0">
+                  <div className="h-9 w-9 rounded-xl bg-status-info-soft text-primary flex items-center justify-center shrink-0">
                     <UserRound className="h-4 w-4" />
                   </div>
                   <div>
@@ -190,16 +190,16 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
                       >
                         {p.name}
                       </Link>
-                      <span className="font-mono-num text-xs font-semibold text-[var(--accent-primary)]">
+                      <span className="font-mono-num text-xs font-semibold text-primary">
                         {p.patient_code}
                       </span>
                       {p.blood_group && (
-                        <span className="font-mono-num text-[11px] border border-[var(--border-subtle)] rounded-md px-1.5 py-0.5">
+                        <span className="font-mono-num text-[11px] border border-line rounded-md px-1.5 py-0.5">
                           {p.blood_group}
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-[var(--text-muted)] font-mono-num">
+                    <div className="text-xs text-ink-subtle font-mono-num">
                       {p.age}y · {p.gender} · Primary:{" "}
                       {p.primary_clinician?.name}
                     </div>
@@ -210,15 +210,15 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
                 </span>
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-2 text-xs pt-2 border-t border-[var(--border-subtle)]">
+              <div className="grid sm:grid-cols-2 gap-2 text-xs pt-2 border-t border-line">
                 <div className="flex items-center gap-1.5 font-mono-num">
                   <Phone className="h-3.5 w-3.5 text-[#1D5AE6]" />
                   <span>{p.phone}</span>
                 </div>
-                <div className="truncate text-[var(--text-secondary)]">
+                <div className="truncate text-ink-muted">
                   {p.email || "—"}
                 </div>
-                <div className="sm:col-span-2 text-[var(--text-secondary)]">
+                <div className="sm:col-span-2 text-ink-muted">
                   Address: {p.address}
                 </div>
               </div>
@@ -246,7 +246,7 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
           return (
             <div
               key={idx}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)] overflow-hidden text-xs"
+              className="rounded-2xl border border-line bg-surface divide-y divide-line overflow-hidden text-xs"
             >
               {items.map((p) => (
                 <div
@@ -260,7 +260,7 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
                     >
                       {p.name}
                     </Link>{" "}
-                    <span className="font-mono-num text-[var(--text-muted)]">
+                    <span className="font-mono-num text-ink-subtle">
                       ({p.patient_code})
                     </span>
                   </div>
@@ -281,13 +281,13 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
           return (
             <div
               key={idx}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2 text-xs"
+              className="rounded-2xl border border-line bg-surface p-4 space-y-2 text-xs"
             >
-              <div className="font-semibold text-xs text-[var(--text-secondary)]">
+              <div className="font-semibold text-xs text-ink-muted">
                 Appointments · {d.patient_name} ({d.patient_code})
               </div>
               {visits.length === 0 ? (
-                <div className="text-[var(--text-muted)]">
+                <div className="text-ink-subtle">
                   No appointments in your scope.
                 </div>
               ) : (
@@ -295,13 +295,13 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
                   {visits.slice(0, 5).map((v) => (
                     <div
                       key={v.booking_ref}
-                      className="rounded-xl bg-[var(--bg-tinted)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2"
+                      className="rounded-xl bg-surface-muted border border-line px-3 py-2 flex items-center justify-between gap-2"
                     >
                       <div>
                         <div className="font-mono-num font-semibold">
                           {v.start_at_ist_label} · {v.booking_ref}
                         </div>
-                        <div className="text-[var(--text-secondary)]">
+                        <div className="text-ink-muted">
                           {formatVisitType(v.visit_type)} · {v.reason}
                         </div>
                       </div>
@@ -326,14 +326,14 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
           return (
             <div
               key={idx}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5 text-xs"
+              className="rounded-2xl border border-line bg-surface p-4 space-y-2.5 text-xs"
             >
               <div className="flex items-center justify-between">
                 <span className="font-semibold">
                   <Clock className="h-3.5 w-3.5 inline mr-1.5 text-[#1D5AE6]" />
                   Open Slots · {d.clinician?.name} ({d.date})
                 </span>
-                <span className="font-mono-num text-[var(--text-muted)]">
+                <span className="font-mono-num text-ink-subtle">
                   {openSlots.length} available
                 </span>
               </div>
@@ -341,7 +341,7 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
                 {openSlots.slice(0, 12).map((s) => (
                   <span
                     key={s.time_ist}
-                    className="font-mono-num rounded-lg border border-[#1D5AE6]/30 bg-[var(--bg-accent-wash)] text-[var(--accent-primary)] px-2.5 py-1 font-medium"
+                    className="font-mono-num rounded-lg border border-[#1D5AE6]/30 bg-status-info-soft text-primary px-2.5 py-1 font-medium"
                   >
                     {s.time_ist}
                   </span>
@@ -362,7 +362,7 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
           return (
             <div
               key={idx}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-2.5 text-xs"
+              className="rounded-2xl border border-line bg-surface p-4 space-y-2.5 text-xs"
             >
               <div className="flex items-center justify-between font-semibold">
                 <span>
@@ -376,7 +376,7 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
                 {entries.map(([st, cnt]) => (
                   <div
                     key={st}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[var(--bg-tinted)] border border-[var(--border-subtle)] px-3 py-1.5"
+                    className="inline-flex items-center gap-2 rounded-xl bg-surface-muted border border-line px-3 py-1.5"
                   >
                     <StatusBadge status={st as AppointmentStatus} />
                     <span className="font-mono-num font-bold">{cnt}</span>

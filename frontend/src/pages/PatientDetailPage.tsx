@@ -96,7 +96,7 @@ export function PatientDetailPage() {
       <div className="space-y-4">
         <Link
           to="/patients"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-primary"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Patients Directory</span>
@@ -104,7 +104,7 @@ export function PatientDetailPage() {
         <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-8 text-center">
           <ShieldAlert className="h-9 w-9 text-rose-500 mx-auto" />
           <h2 className="font-semibold text-base mt-3">{msg}</h2>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <p className="text-xs text-ink-subtle mt-1">
             Missing and restricted patient IDs return identical responses to prevent ID probing. Unauthorized attempts are logged in Audit Events.
           </p>
         </div>
@@ -116,25 +116,25 @@ export function PatientDetailPage() {
     <div className="space-y-6">
       <Link
         to="/patients"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-primary)]"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-primary"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         <span>Back to Patients Directory</span>
       </Link>
 
       {/* Top Chart Identity & Intake Banner */}
-      <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-6">
+      <div className="rounded-2xl bg-surface border border-line p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-mono-num text-sm font-semibold text-[var(--accent-primary)] bg-[var(--bg-accent-wash)] px-2.5 py-0.5 rounded-lg">
+              <span className="font-mono-num text-sm font-semibold text-primary bg-status-info-soft px-2.5 py-0.5 rounded-lg">
                 {patient.patient_code}
               </span>
               <h1 className="text-2xl font-semibold tracking-tight">
                 {patient.name}
               </h1>
               {patient.blood_group && (
-                <span className="font-mono-num text-xs font-semibold rounded-lg border border-[var(--border-subtle)] px-2 py-0.5">
+                <span className="font-mono-num text-xs font-semibold rounded-lg border border-line px-2 py-0.5">
                   Blood {patient.blood_group}
                 </span>
               )}
@@ -149,9 +149,9 @@ export function PatientDetailPage() {
                 </span>
               )}
             </div>
-            <div className="text-xs text-[var(--text-secondary)] mt-2 font-mono-num">
+            <div className="text-xs text-ink-muted mt-2 font-mono-num">
               DOB {patient.dob} ({patient.age} yrs) · {patient.gender} · Primary:{" "}
-              <span className="font-sans font-medium text-[var(--text-primary)]">
+              <span className="font-sans font-medium text-ink">
                 {patient.primary_clinician.name} ({patient.primary_clinician.room_number})
               </span>
             </div>
@@ -174,7 +174,7 @@ export function PatientDetailPage() {
             <button
               type="button"
               onClick={() => setBookOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-tinted)] hover:border-[#1D5AE6] px-3.5 py-2 text-xs font-semibold transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface-muted hover:border-[#1D5AE6] px-3.5 py-2 text-xs font-semibold transition cursor-pointer"
             >
               <CalendarPlus className="h-3.5 w-3.5" />
               <span>Book Visit</span>
@@ -183,7 +183,7 @@ export function PatientDetailPage() {
               <button
                 type="button"
                 onClick={() => setEditOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3.5 py-2 text-xs font-medium hover:bg-[var(--bg-tinted)] transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3.5 py-2 text-xs font-medium hover:bg-surface-muted transition cursor-pointer"
               >
                 <Edit3 className="h-3.5 w-3.5" />
                 <span>Edit Profile</span>
@@ -194,7 +194,7 @@ export function PatientDetailPage() {
 
         {/* Intake Alerts Strip */}
         {(patient.allergies.length > 0 || patient.chronic_tags.length > 0) && (
-          <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-2">
+          <div className="mt-4 pt-4 border-t border-line flex flex-wrap items-center gap-2">
             {patient.allergies.map((alg) => (
               <span
                 key={alg}
@@ -207,7 +207,7 @@ export function PatientDetailPage() {
             {patient.chronic_tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-lg bg-[var(--bg-tinted)] border border-[var(--border-subtle)] text-[var(--text-secondary)] px-2.5 py-1 text-xs font-medium"
+                className="rounded-lg bg-surface-muted border border-line text-ink-muted px-2.5 py-1 text-xs font-medium"
               >
                 {tag}
               </span>
@@ -220,30 +220,30 @@ export function PatientDetailPage() {
       <div className="grid lg:grid-cols-12 gap-6">
         {/* Left: Demographics, Contacts & Guardianship */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-5 space-y-3.5 text-sm">
-            <h2 className="font-semibold text-sm uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="rounded-2xl bg-surface border border-line p-5 space-y-3.5 text-sm">
+            <h2 className="font-semibold text-sm uppercase tracking-wider text-ink-subtle">
               Contact & Administrative File
             </h2>
             <div>
-              <div className="text-xs text-[var(--text-muted)]">Phone</div>
+              <div className="text-xs text-ink-subtle">Phone</div>
               <div className="font-mono-num font-medium flex items-center gap-1.5 mt-0.5">
                 <Phone className="h-3.5 w-3.5 text-[#1D5AE6]" />
                 <span>{patient.phone}</span>
               </div>
             </div>
             <div>
-              <div className="text-xs text-[var(--text-muted)]">Email</div>
+              <div className="text-xs text-ink-subtle">Email</div>
               <div className="font-medium mt-0.5">{patient.email || "—"}</div>
             </div>
             <div>
-              <div className="text-xs text-[var(--text-muted)]">
+              <div className="text-xs text-ink-subtle">
                 Residential Address
               </div>
               <div className="font-medium mt-0.5">{patient.address}</div>
             </div>
             {patient.guardian_name && (
-              <div className="pt-3 border-t border-[var(--border-subtle)]">
-                <div className="text-xs text-[var(--text-muted)]">
+              <div className="pt-3 border-t border-line">
+                <div className="text-xs text-ink-subtle">
                   Parent / Legal Guardian
                 </div>
                 <div className="font-semibold mt-0.5">
@@ -251,19 +251,19 @@ export function PatientDetailPage() {
                 </div>
               </div>
             )}
-            <div className="pt-3 border-t border-[var(--border-subtle)]">
-              <div className="text-xs text-[var(--text-muted)]">
+            <div className="pt-3 border-t border-line">
+              <div className="text-xs text-ink-subtle">
                 Emergency Contact
               </div>
               <div className="font-medium mt-0.5">
                 {patient.emergency_contact_name}
               </div>
-              <div className="font-mono-num text-xs text-[var(--text-secondary)]">
+              <div className="font-mono-num text-xs text-ink-muted">
                 {patient.emergency_contact_phone}
               </div>
             </div>
-            <div className="pt-3 border-t border-[var(--border-subtle)]">
-              <div className="text-xs text-[var(--text-muted)]">
+            <div className="pt-3 border-t border-line">
+              <div className="text-xs text-ink-subtle">
                 Insurance (Self-Reimbursement)
               </div>
               <div className="text-xs font-medium mt-0.5">
@@ -274,29 +274,29 @@ export function PatientDetailPage() {
         </div>
 
         {/* Right: Longitudinal Appointment Timeline */}
-        <div className="lg:col-span-8 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-5">
-          <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
+        <div className="lg:col-span-8 rounded-2xl bg-surface border border-line p-5">
+          <div className="flex items-center justify-between pb-4 border-b border-line">
             <div>
               <h2 className="font-semibold text-base">
                 Longitudinal Appointment Timeline
               </h2>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-xs text-ink-subtle">
                 {session?.user.role === "clinician"
                   ? "Filtered strictly to appointments with you"
                   : "All clinic visits ordered newest first"}
               </p>
             </div>
-            <span className="font-mono-num text-xs text-[var(--text-muted)]">
+            <span className="font-mono-num text-xs text-ink-subtle">
               {patient.appointments.length} visit(s)
             </span>
           </div>
 
           {patient.appointments.length === 0 ? (
-            <div className="py-12 text-center text-sm text-[var(--text-muted)]">
+            <div className="py-12 text-center text-sm text-ink-subtle">
               No appointments recorded in your scope for this patient.
             </div>
           ) : (
-            <div className="divide-y divide-[var(--border-subtle)]">
+            <div className="divide-y divide-line">
               {patient.appointments.map((appt) => (
                 <div
                   key={appt.booking_ref}
@@ -304,7 +304,7 @@ export function PatientDetailPage() {
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono-num text-xs font-semibold text-[var(--accent-primary)]">
+                      <span className="font-mono-num text-xs font-semibold text-primary">
                         {appt.booking_ref}
                       </span>
                       <span className="font-mono-num text-xs font-medium">
@@ -316,12 +316,12 @@ export function PatientDetailPage() {
                       {formatVisitType(appt.visit_type)} · {appt.clinician_name} (
                       {appt.room_number})
                     </div>
-                    <div className="text-xs text-[var(--text-secondary)]">
+                    <div className="text-xs text-ink-muted">
                       Reason: {appt.reason}
                     </div>
                     {appt.visit_summary && (
-                      <div className="mt-1.5 rounded-xl bg-[var(--bg-tinted)] border border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-                        <span className="font-semibold text-[var(--text-primary)]">
+                      <div className="mt-1.5 rounded-xl bg-surface-muted border border-line px-3 py-2 text-xs text-ink-muted">
+                        <span className="font-semibold text-ink">
                           Visit Summary:
                         </span>{" "}
                         {appt.visit_summary}
@@ -377,7 +377,7 @@ export function PatientDetailPage() {
                       <button
                         type="button"
                         onClick={() => setCancelTarget(appt)}
-                        className="rounded-lg border border-[var(--border-subtle)] hover:border-rose-500/40 hover:text-rose-600 px-2.5 py-1 text-xs font-medium cursor-pointer"
+                        className="rounded-lg border border-line hover:border-rose-500/40 hover:text-rose-600 px-2.5 py-1 text-xs font-medium cursor-pointer"
                       >
                         Cancel
                       </button>

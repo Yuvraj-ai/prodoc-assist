@@ -60,35 +60,35 @@ export function CancelAppointmentModal({
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-[var(--bg-raised)] border border-[var(--border-subtle)] p-6 shadow-2xl animate-modal-pop">
-        <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+      <div className="relative z-10 w-full max-w-md rounded-2xl bg-surface-raised border border-line p-6 shadow-2xl animate-scale-in">
+        <div className="flex items-center justify-between pb-3 border-b border-line">
           <h3 className="font-semibold text-base">
             Confirm Appointment Cancellation
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center cursor-pointer"
+            className="h-8 w-8 rounded-lg border border-line flex items-center justify-center cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl bg-[var(--bg-tinted)] border border-[var(--border-subtle)] p-3.5 text-xs space-y-1">
+        <div className="mt-4 rounded-xl bg-surface-muted border border-line p-3.5 text-xs space-y-1">
           <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Booking Ref</span>
+            <span className="text-ink-subtle">Booking Ref</span>
             <span className="font-mono-num font-semibold">
               {appointment.booking_ref}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Patient</span>
+            <span className="text-ink-subtle">Patient</span>
             <span className="font-medium">
               {appointment.patient_name} ({appointment.patient_code})
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[var(--text-muted)]">Slot</span>
+            <span className="text-ink-subtle">Slot</span>
             <span className="font-mono-num">{appointment.start_at_ist_label}</span>
           </div>
         </div>
@@ -113,7 +113,7 @@ export function CancelAppointmentModal({
         )}
 
         <div className="mt-4">
-          <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+          <label className="block text-xs font-medium text-ink-muted mb-1">
             Cancellation Reason (optional)
           </label>
           <input
@@ -121,7 +121,7 @@ export function CancelAppointmentModal({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="e.g. Patient requested reschedule via phone"
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
           />
         </div>
 
@@ -129,7 +129,7 @@ export function CancelAppointmentModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium cursor-pointer"
+            className="rounded-xl border border-line px-4 py-2 text-xs font-medium cursor-pointer"
           >
             Keep Slot
           </button>

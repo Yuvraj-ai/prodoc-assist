@@ -52,8 +52,8 @@ export function CompleteAppointmentModal({ appointment, onClose }: Props) {
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-md rounded-2xl bg-[var(--bg-raised)] border border-[var(--border-subtle)] p-6 shadow-2xl animate-modal-pop">
-        <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+      <div className="relative z-10 w-full max-w-md rounded-2xl bg-surface-raised border border-line p-6 shadow-2xl animate-scale-in">
+        <div className="flex items-center justify-between pb-3 border-b border-line">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
             <h3 className="font-semibold text-base">
@@ -63,7 +63,7 @@ export function CompleteAppointmentModal({ appointment, onClose }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center cursor-pointer"
+            className="h-8 w-8 rounded-lg border border-line flex items-center justify-center cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -76,7 +76,7 @@ export function CompleteAppointmentModal({ appointment, onClose }: Props) {
         )}
 
         <div className="mt-4">
-          <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+          <label className="block text-xs font-medium text-ink-muted mb-1">
             Administrative Visit Summary (non-diagnostic, optional)
           </label>
           <textarea
@@ -85,7 +85,7 @@ export function CompleteAppointmentModal({ appointment, onClose }: Props) {
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             placeholder="e.g. Completed scheduled review; reimbursement packet requested at reception."
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-sm"
+            className="w-full rounded-xl border border-line bg-canvas p-3 text-sm"
           />
         </div>
 
@@ -93,7 +93,7 @@ export function CompleteAppointmentModal({ appointment, onClose }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium cursor-pointer"
+            className="rounded-xl border border-line px-4 py-2 text-xs font-medium cursor-pointer"
           >
             Cancel
           </button>

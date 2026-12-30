@@ -35,6 +35,10 @@ def create_app() -> FastAPI:
     app.include_router(chat_router)
     app.include_router(audit_router)
 
+    @app.get("/health", include_in_schema=False)
+    def silent_root_health_stub() -> dict[str, str]:
+        return {"status": "ok"}
+
     @app.get("/v1/models", include_in_schema=False)
     def silent_local_models_stub() -> dict[str, list[object]]:
         return {"data": []}

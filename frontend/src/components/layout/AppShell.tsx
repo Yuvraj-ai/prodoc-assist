@@ -1,22 +1,25 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarClock,
+  ChevronDown,
   LayoutDashboard,
   LogOut,
   Menu,
+  MessagesSquare,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ShieldAlert,
-  Sparkles,
+  ScrollText,
+  ShieldCheck,
   Sun,
   UsersRound,
   X,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
-import { InlineSpinner, ProdocLogo } from "../ui/MotionAndLoaders";
+import { Badge } from "../ui/StatusBadge";
+import { IosSharpSpinner } from "../ui/Spinner";
+import { ProdocLogo } from "../ui/MotionAndLoaders";
+import { cn } from "../../lib/utils";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -24,11 +27,11 @@ interface AppShellProps {
 }
 
 const PERSONA_SWITCH = [
-  { key: "admin", label: "Admin" },
-  { key: "front_desk", label: "Front Desk" },
-  { key: "dr_a", label: "Dr. Aruna" },
-  { key: "dr_b", label: "Dr. Balaji" },
-  { key: "dr_c", label: "Dr. Chitra" },
+  { key: "admin", label: "Admin", sub: "Governance & Audit" },
+  { key: "front_desk", label: "Front Desk", sub: "Reception Desk 1" },
+  { key: "dr_a", label: "Dr. Aruna", sub: "General Medicine · Rm 101" },
+  { key: "dr_b", label: "Dr. Balaji", sub: "Internal Medicine · Rm 102" },
+  { key: "dr_c", label: "Dr. Chitra", sub: "Pediatrics · Rm 103" },
 ];
 
 export function AppShell({ children, floatingAssistant }: AppShellProps) {
@@ -36,23 +39,72 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
+
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [hoverExpanded, setHoverExpanded] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [switchingKey, setSwitchingKey] = useState<string | null>(null);
+
+  const collapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onDocMouseDown(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onDocMouseDown);
+    return () => document.removeEventListener("mousedown", onDocMouseDown);
+  }, []);
+
+  const handleSidebarEnter = useCallback(() => {
+    if (collapseTimer.current) {
+      clearTimeout(collapseTimer.current);
+      collapseTimer.current = null;
+    }
+    setHoverExpanded(true);
+  }, []);
+
+  const handleSidebarLeave = useCallback(() => {
+    collapseTimer.current = setTimeout(() => {
+      setHoverExpanded(false);
+    }, 150);
+  }, []);
 
   if (!session) return <>{children}</>;
 
-  const workspaceItems = [
-    { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
-    { to: "/patients", label: "Patients", icon: UsersRound, end: false },
-    { to: "/appointments", label: "Appointments", icon: CalendarClock, end: false },
-  ];
-
-  const intelligenceItems = [
-    { to: "/assistant", label: "Prodoc AI", icon: Sparkles, end: false },
-    ...(session.capabilities.can_view_audit
-      ? [{ to: "/audit", label: "Audit Log", icon: ShieldAlert, end: false }]
-      : []),
+  const navSections = [
+    {
+      label: "Monitor",
+      items: [{ to: "/", label: "Overview", icon: LayoutDashboard, end: true }],
+    },
+    {
+      label: "Clinical",
+      items: [
+        { to: "/patients", label: "Patients", icon: UsersRound, end: false },
+        {
+          to: "/appointments",
+          label: "Appointments",
+          icon: CalendarClock,
+          end: false,
+        },
+      ],
+    },
+    {
+      label: "Intelligence",
+      items: [
+        {
+          to: "/assistant",
+          label: "Prodoc AI",
+          icon: MessagesSquare,
+          end: false,
+        },
+        ...(session.capabilities.can_view_audit
+          ? [{ to: "/audit", label: "Audit Log", icon: ScrollText, end: false }]
+          : []),
+      ],
+    },
   ];
 
   const handlePersonaSwitch = async (key: string) => {
@@ -66,268 +118,195 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
   };
 
   const handleLogout = async () => {
+    setUserMenuOpen(false);
     await logout();
     navigate("/login");
   };
 
   const initials = session.user.name
-    .replace("Dr. ", "")
+    .replace(/^Dr\.\s+/i, "")
     .split(" ")
-    .map((w) => w[0])
-    .slice(0, 2)
+    .map((n) => n[0])
     .join("")
-    .toUpperCase();
+    .toUpperCase()
+    .slice(0, 2);
+
+  const isExpanded = hoverExpanded || mobileOpen;
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[var(--bg-tinted)] text-[var(--text-primary)]">
-      {/* Sticky Healthcare Safety Banner */}
-      <div className="sticky top-0 z-40 border-b border-white/10 bg-[#1546C2] dark:bg-[#0F2C7A] text-white px-4 py-1.5 text-xs flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-medium tracking-wide truncate">
-          <span className="inline-block h-2 w-2 rounded-full bg-emerald-300 shrink-0" />
-          <span className="truncate">
-            SYNTHETIC DATA ONLY — Sunrise Health Clinic (Chandanvan) fictional records; no clinical diagnosis or treatment.
+    <div className="h-[100dvh] flex flex-col bg-canvas text-ink overflow-hidden">
+      {/* Top Navbar (Ported from Mokinjay Navbar.tsx + Synthetic Safety Pill) */}
+      <header className="h-12 bg-surface border-b border-line flex items-center justify-between px-4 md:px-5 shrink-0 z-30">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label="Toggle sidebar"
+            className="md:hidden p-1.5 rounded-lg hover:bg-surface-muted text-ink-muted transition-colors cursor-pointer"
+          >
+            {mobileOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
+          </button>
+
+          <ProdocLogo subtitle="Sunrise Clinic" />
+
+          <span className="inline-flex items-center gap-1.5 rounded-[7px] border border-status-info/20 bg-status-info-soft px-2 py-0.5 text-[11px] font-medium text-status-info truncate">
+            <ShieldCheck className="w-3 h-3 shrink-0" />
+            <span className="truncate">
+              SYNTHETIC DATA ONLY — No clinical diagnosis
+            </span>
           </span>
         </div>
-        <div className="hidden md:flex items-center gap-1.5 shrink-0">
-          <span className="text-white/75 text-[11px] mr-1">Switch Role:</span>
-          {PERSONA_SWITCH.map((p) => {
-            const active = session.user.key === p.key;
-            const busy = switchingKey === p.key;
-            return (
-              <button
-                key={p.key}
-                type="button"
-                disabled={switchingKey !== null}
-                onClick={() => void handlePersonaSwitch(p.key)}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition cursor-pointer ${
-                  active
-                    ? "bg-white text-[#1546C2] shadow-xs"
-                    : "bg-white/14 text-white hover:bg-white/24"
-                }`}
-              >
-                {busy && <InlineSpinner className="h-3 w-3" />}
-                <span>{p.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
 
-      <div className="flex flex-1 min-h-0">
-        {/* Desktop Collapsible Architectural Sidebar */}
-        <aside
-          className={`hidden lg:flex lg:flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[width] duration-300 ease-out shrink-0 ${
-            collapsed ? "lg:w-[76px]" : "lg:w-[260px]"
-          }`}
-        >
-          {/* Brand Header */}
-          <div className="h-16 px-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
-            <ProdocLogo compact={collapsed} />
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Quick Role Evaluation Pills */}
+          <div className="hidden lg:flex items-center gap-1 mr-2 rounded-lg border border-line bg-surface-muted/60 p-0.5">
+            {PERSONA_SWITCH.map((p) => {
+              const active = session.user.key === p.key;
+              const busy = switchingKey === p.key;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  disabled={switchingKey !== null}
+                  onClick={() => void handlePersonaSwitch(p.key)}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] transition-colors cursor-pointer",
+                    active
+                      ? "bg-surface text-ink font-medium shadow-2xs border border-line/70"
+                      : "text-ink-muted hover:text-ink"
+                  )}
+                >
+                  {busy && <IosSharpSpinner className="w-3 h-3 text-primary" />}
+                  <span>{p.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+            className="p-2 rounded-lg hover:bg-surface-muted text-ink-muted hover:text-ink transition-colors cursor-pointer"
+          >
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4" />
+            ) : (
+              <Moon className="w-4 h-4" />
+            )}
+          </button>
+
+          {/* Staff User Dropdown */}
+          <div className="relative" ref={menuRef}>
             <button
               type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tinted)] transition shrink-0 cursor-pointer"
+              onClick={() => setUserMenuOpen((o) => !o)}
+              className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-surface-muted transition-colors cursor-pointer"
             >
-              {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4" strokeWidth={1.75} />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" strokeWidth={1.75} />
-              )}
-            </button>
-          </div>
-
-          {/* Grouped Navigation */}
-          <div className="flex-1 px-3 py-5 space-y-6 overflow-y-auto">
-            <div>
-              {!collapsed && (
-                <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                  Clinical Workspace
-                </div>
-              )}
-              <nav className="space-y-1">
-                {workspaceItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.end}
-                      title={collapsed ? item.label : undefined}
-                      className={({ isActive }) =>
-                        `relative flex items-center ${
-                          collapsed ? "justify-center px-0" : "gap-3 px-3.5"
-                        } py-2.5 rounded-xl text-sm font-medium transition group ${
-                          isActive
-                            ? "bg-[var(--bg-accent-wash)] text-[var(--accent-primary)]"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-tinted)] hover:text-[var(--text-primary)]"
-                        }`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {isActive && (
-                            <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--accent-primary)]" />
-                          )}
-                          <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.85} />
-                          {!collapsed && <span>{item.label}</span>}
-                        </>
-                      )}
-                    </NavLink>
-                  );
-                })}
-              </nav>
-            </div>
-
-            <div>
-              {!collapsed && (
-                <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                  Intelligence & Governance
-                </div>
-              )}
-              <nav className="space-y-1">
-                {intelligenceItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.end}
-                      title={collapsed ? item.label : undefined}
-                      className={({ isActive }) =>
-                        `relative flex items-center ${
-                          collapsed ? "justify-center px-0" : "gap-3 px-3.5"
-                        } py-2.5 rounded-xl text-sm font-medium transition group ${
-                          isActive
-                            ? "bg-[var(--bg-accent-wash)] text-[var(--accent-primary)]"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-tinted)] hover:text-[var(--text-primary)]"
-                        }`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          {isActive && (
-                            <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--accent-primary)]" />
-                          )}
-                          <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.85} />
-                          {!collapsed && <span>{item.label}</span>}
-                        </>
-                      )}
-                    </NavLink>
-                  );
-                })}
-              </nav>
-            </div>
-          </div>
-
-          {/* Bottom Controls & Active Staff Profile */}
-          <div className="p-3 border-t border-[var(--border-subtle)] space-y-2.5">
-            <div
-              className={`flex items-center ${
-                collapsed ? "flex-col gap-2" : "justify-between"
-              } px-1`}
-            >
-              {!collapsed && (
-                <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                  Appearance
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label="Toggle color theme"
-                className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-tinted)] hover:text-[var(--text-primary)] transition cursor-pointer"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-4 w-4" strokeWidth={1.85} />
-                ) : (
-                  <Moon className="h-4 w-4" strokeWidth={1.85} />
-                )}
-              </button>
-            </div>
-
-            <div
-              className={`rounded-xl bg-[var(--bg-tinted)] border border-[var(--border-subtle)] ${
-                collapsed ? "p-2 flex flex-col items-center gap-2" : "p-3"
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-8 w-8 rounded-lg bg-[#1D5AE6] text-white font-mono-num text-xs font-semibold flex items-center justify-center shrink-0">
-                  {initials}
-                </div>
-                {!collapsed && (
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold truncate">
-                      {session.user.name}
-                    </div>
-                    <div className="text-[11px] text-[var(--text-muted)] truncate">
-                      {session.user.room_number || session.user.role.replace("_", " ")}
-                    </div>
-                  </div>
-                )}
+              <div className="w-7 h-7 bg-primary text-primary-fg rounded-full flex items-center justify-center text-[11px] font-mono-num font-semibold">
+                {initials}
               </div>
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                title="Sign out"
-                className={`${
-                  collapsed ? "h-8 w-8" : "mt-2.5 w-full px-3 py-1.5"
-                } flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-secondary)] hover:text-rose-600 hover:border-rose-500/30 transition cursor-pointer`}
-              >
-                <LogOut className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
-                {!collapsed && <span>Sign out</span>}
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        {/* Mobile Header + Main Viewport */}
-        <div className="flex-1 flex flex-col min-w-0">
-          <header className="lg:hidden flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Open navigation menu"
-                className="h-10 w-10 rounded-xl border border-[var(--border-subtle)] flex items-center justify-center"
-              >
-                <Menu className="h-5 w-5" strokeWidth={1.85} />
-              </button>
-              <ProdocLogo />
-            </div>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="h-10 w-10 rounded-xl border border-[var(--border-subtle)] flex items-center justify-center"
-            >
-              {theme === "dark" ? (
-                <Sun className="h-4 w-4" strokeWidth={1.85} />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.85} />
-              )}
+              <span className="text-[13px] text-ink font-medium hidden sm:block max-w-[150px] truncate">
+                {session.user.name}
+              </span>
+              <Badge variant="outline" className="hidden sm:inline-flex">
+                {session.user.room_number || session.user.role.replace("_", " ")}
+              </Badge>
+              <ChevronDown className="w-3.5 h-3.5 text-ink-subtle" />
             </button>
-          </header>
 
-          {mobileOpen && (
-            <div className="fixed inset-0 z-50 lg:hidden flex">
-              <div
-                className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
-                onClick={() => setMobileOpen(false)}
-              />
-              <div className="relative z-10 w-72 max-w-[85vw] bg-[var(--bg-surface)] h-full p-4 flex flex-col border-r border-[var(--border-subtle)] animate-page-enter">
-                <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-                  <ProdocLogo subtitle="Clinic OS" />
-                  <button
-                    type="button"
-                    onClick={() => setMobileOpen(false)}
-                    className="h-9 w-9 rounded-lg flex items-center justify-center border border-[var(--border-subtle)]"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+            {userMenuOpen && (
+              <div className="absolute right-0 mt-2 w-60 bg-surface-raised border border-line rounded-xl shadow-menu py-1.5 z-50 animate-scale-in">
+                <div className="px-4 py-2.5 border-b border-line">
+                  <p className="text-[13px] font-semibold text-ink truncate">
+                    {session.user.name}
+                  </p>
+                  <p className="text-[11.5px] text-ink-subtle truncate">
+                    {session.user.email}
+                  </p>
                 </div>
-                <nav className="flex-1 py-4 space-y-1">
-                  {[...workspaceItems, ...intelligenceItems].map((item) => {
+
+                {/* Mobile/Tablet Persona Switcher inside menu */}
+                <div className="lg:hidden px-3 py-2 border-b border-line space-y-1">
+                  <p className="text-[10px] font-mono-num uppercase tracking-wider text-ink-subtle px-1">
+                    Switch Evaluation Persona
+                  </p>
+                  {PERSONA_SWITCH.map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => {
+                        void handlePersonaSwitch(p.key);
+                        setUserMenuOpen(false);
+                      }}
+                      className={cn(
+                        "w-full text-left rounded-md px-2 py-1.5 text-xs flex items-center justify-between",
+                        session.user.key === p.key
+                          ? "bg-status-info-soft text-status-info font-medium"
+                          : "text-ink-muted hover:bg-surface-muted"
+                      )}
+                    >
+                      <span>{p.label}</span>
+                      <span className="text-[10.5px] text-ink-subtle">
+                        {p.sub}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="w-full px-4 py-2 text-left text-[13px] text-status-error hover:bg-status-error-soft flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Workspace Container: Hover-Expanding Sidebar + Scrollable Viewport */}
+      <div className="flex flex-1 min-h-0 relative">
+        {mobileOpen && (
+          <div
+            className="fixed inset-0 bg-black/35 z-20 md:hidden"
+            style={{ top: "3rem" }}
+            onClick={() => setMobileOpen(false)}
+          />
+        )}
+
+        {/* Mokinjay Hover-Expanding Sidebar (`w-14` icon rail -> `w-56` on hover) */}
+        <aside
+          onMouseEnter={handleSidebarEnter}
+          onMouseLeave={handleSidebarLeave}
+          className={cn(
+            mobileOpen ? "translate-x-0" : "-translate-x-full",
+            "md:translate-x-0",
+            "fixed md:static top-12 bottom-0 left-0 z-20",
+            isExpanded ? "w-56" : "w-14",
+            "bg-surface border-r border-line flex flex-col shrink-0",
+            "transition-all duration-200 ease-out overflow-y-auto overflow-x-hidden"
+          )}
+        >
+          <nav className="flex-1 px-2 py-4 space-y-4">
+            {navSections.map((section) => (
+              <div key={section.label}>
+                {isExpanded ? (
+                  <p className="text-[11px] font-medium text-ink-subtle px-3 pb-1.5 whitespace-nowrap">
+                    {section.label}
+                  </p>
+                ) : (
+                  <div className="h-[1px] bg-line mx-2 mb-2" />
+                )}
+                <div className="space-y-0.5">
+                  {section.items.map((item) => {
                     const Icon = item.icon;
                     return (
                       <NavLink
@@ -335,59 +314,39 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
                         to={item.to}
                         end={item.end}
                         onClick={() => setMobileOpen(false)}
+                        title={!isExpanded ? item.label : undefined}
                         className={({ isActive }) =>
-                          `flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium ${
+                          cn(
+                            "flex items-center rounded-lg text-[13.5px] transition-colors duration-150 whitespace-nowrap",
+                            isExpanded
+                              ? "gap-2.5 px-3 py-2"
+                              : "justify-center px-2 py-2.5",
                             isActive
-                              ? "bg-[var(--bg-accent-wash)] text-[var(--accent-primary)]"
-                              : "text-[var(--text-secondary)]"
-                          }`
+                              ? "bg-status-info-soft text-primary font-medium"
+                              : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                          )
                         }
                       >
-                        <Icon className="h-[18px] w-[18px]" strokeWidth={1.85} />
-                        <span>{item.label}</span>
+                        <Icon className="w-4 h-4 shrink-0" strokeWidth={1.85} />
+                        <span className={isExpanded ? "" : "sr-only"}>
+                          {item.label}
+                        </span>
                       </NavLink>
                     );
                   })}
-                </nav>
-                <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {PERSONA_SWITCH.map((p) => (
-                      <button
-                        key={p.key}
-                        type="button"
-                        onClick={() => {
-                          void handlePersonaSwitch(p.key);
-                          setMobileOpen(false);
-                        }}
-                        className={`rounded-lg px-2.5 py-2 text-xs font-medium border ${
-                          session.user.key === p.key
-                            ? "border-[#1D5AE6] bg-[var(--bg-accent-wash)] text-[var(--accent-primary)]"
-                            : "border-[var(--border-subtle)] text-[var(--text-secondary)]"
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleLogout()}
-                    className="w-full rounded-xl border border-[var(--border-subtle)] py-2.5 text-xs font-medium"
-                  >
-                    Sign out ({session.user.name})
-                  </button>
                 </div>
               </div>
-            </div>
-          )}
+            ))}
+          </nav>
+        </aside>
 
-          <main
-            key={location.pathname}
-            className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-28 max-w-[1440px] w-full mx-auto animate-page-enter"
-          >
-            {children}
-          </main>
-        </div>
+        {/* Scrollable Content Surface */}
+        <main
+          key={location.pathname}
+          className="flex-1 overflow-y-auto bg-canvas px-4 sm:px-6 lg:px-8 py-6 pb-28 animate-fade-in"
+        >
+          <div className="mx-auto max-w-[82rem]">{children}</div>
+        </main>
       </div>
 
       {floatingAssistant}

@@ -226,22 +226,22 @@ export function PatientFormModal({
         className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-[var(--bg-raised)] border border-[var(--border-subtle)] p-6 shadow-2xl animate-modal-pop">
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
+      <div className="relative z-10 w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface-raised border border-line p-6 shadow-2xl animate-scale-in">
+        <div className="flex items-center justify-between pb-4 border-b border-line">
           <div>
             <h2 className="text-lg font-semibold tracking-tight">
               {isEdit
                 ? `Edit Patient · ${initialPatient?.patient_code}`
                 : "Register New Synthetic Patient"}
             </h2>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            <p className="text-xs text-ink-subtle mt-0.5">
               Fictional demographic & intake fields only · No clinical diagnoses
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center cursor-pointer"
+            className="h-8 w-8 rounded-lg border border-line flex items-center justify-center cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -284,14 +284,14 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-name"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Full Name *
               </label>
               <input
                 id="pf-name"
                 {...register("name")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               />
               {errors.name && (
                 <p className="text-xs text-rose-600 mt-1">
@@ -303,7 +303,7 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-dob"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Date of Birth * {isMinor && <span className="text-[#1D5AE6]">(Minor &lt;18)</span>}
               </label>
@@ -311,7 +311,7 @@ export function PatientFormModal({
                 id="pf-dob"
                 type="date"
                 {...register("dob")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-mono-num"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm font-mono-num"
               />
               {errors.dob && (
                 <p className="text-xs text-rose-600 mt-1">
@@ -325,14 +325,14 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-gender"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Gender *
               </label>
               <select
                 id="pf-gender"
                 {...register("gender")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               >
                 <option value="female">Female</option>
                 <option value="male">Male</option>
@@ -343,14 +343,14 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-bg"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Blood Group
               </label>
               <select
                 id="pf-bg"
                 {...register("blood_group")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               >
                 <option value="">Unknown</option>
                 {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((b) => (
@@ -364,14 +364,14 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-clin"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Primary Clinician *
               </label>
               <select
                 id="pf-clin"
                 {...register("primary_clinician_key")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               >
                 {clinicians.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -386,7 +386,7 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-phone"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Primary Phone *
               </label>
@@ -394,7 +394,7 @@ export function PatientFormModal({
                 id="pf-phone"
                 placeholder="+91 00000 00099"
                 {...register("phone")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-mono-num"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm font-mono-num"
               />
               {errors.phone && (
                 <p className="text-xs text-rose-600 mt-1">
@@ -406,7 +406,7 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-email"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Email (@example.com)
               </label>
@@ -415,7 +415,7 @@ export function PatientFormModal({
                 type="email"
                 placeholder="patient@example.com"
                 {...register("email")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -423,7 +423,7 @@ export function PatientFormModal({
           <div>
             <label
               htmlFor="pf-address"
-              className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+              className="block text-xs font-medium text-ink-muted mb-1"
             >
               Residential Address *
             </label>
@@ -431,7 +431,7 @@ export function PatientFormModal({
               id="pf-address"
               placeholder="14 Lakeview Road, Chandanvan"
               {...register("address")}
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
             />
             {errors.address && (
               <p className="text-xs text-rose-600 mt-1">
@@ -444,14 +444,14 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-ec-name"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Emergency Contact Name *
               </label>
               <input
                 id="pf-ec-name"
                 {...register("emergency_contact_name")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               />
               {errors.emergency_contact_name && (
                 <p className="text-xs text-rose-600 mt-1">
@@ -463,7 +463,7 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-ec-phone"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Emergency Contact Phone *
               </label>
@@ -471,7 +471,7 @@ export function PatientFormModal({
                 id="pf-ec-phone"
                 placeholder="+91 00000 10099"
                 {...register("emergency_contact_phone")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm font-mono-num"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm font-mono-num"
               />
               {errors.emergency_contact_phone && (
                 <p className="text-xs text-rose-600 mt-1">
@@ -485,14 +485,14 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-guardian"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Parent / Legal Guardian {isMinor ? "*" : "(Minors <18)"}
               </label>
               <input
                 id="pf-guardian"
                 {...register("guardian_name")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               />
               {errors.guardian_name && (
                 <p className="text-xs text-rose-600 mt-1">
@@ -504,7 +504,7 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-ins"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Insurance (Self-Reimbursement Note)
               </label>
@@ -512,7 +512,7 @@ export function PatientFormModal({
                 id="pf-ins"
                 placeholder="Star Health (Self-claim reimbursement)"
                 {...register("insurance_provider")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -521,7 +521,7 @@ export function PatientFormModal({
             <div>
               <label
                 htmlFor="pf-alg"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Known Allergies (comma-separated)
               </label>
@@ -529,14 +529,14 @@ export function PatientFormModal({
                 id="pf-alg"
                 placeholder="Penicillin, Latex"
                 {...register("allergies_csv")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               />
             </div>
 
             <div>
               <label
                 htmlFor="pf-chr"
-                className="block text-xs font-medium text-[var(--text-secondary)] mb-1"
+                className="block text-xs font-medium text-ink-muted mb-1"
               >
                 Patient-Reported History Tags (comma-separated)
               </label>
@@ -544,16 +544,16 @@ export function PatientFormModal({
                 id="pf-chr"
                 placeholder="Hypertension (reported)"
                 {...register("chronic_csv")}
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm"
               />
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2.5">
+          <div className="pt-4 border-t border-line flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 text-xs font-medium cursor-pointer"
+              className="rounded-xl border border-line px-4 py-2 text-xs font-medium cursor-pointer"
             >
               Cancel
             </button>

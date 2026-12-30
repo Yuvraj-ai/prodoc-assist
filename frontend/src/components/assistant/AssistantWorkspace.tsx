@@ -3,8 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
+  Brain,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Clock,
   Maximize2,
   MessageSquarePlus,
@@ -40,6 +42,7 @@ interface LiveTurnMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  reasoning?: string;
   blocks: AssistantBlock[];
   citations: AssistantCitation[];
   steps: AssistantStep[];
@@ -79,6 +82,9 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     string | null
   >(null);
   const [expandedStepsMsgId, setExpandedStepsMsgId] = useState<string | null>(
+    null
+  );
+  const [expandedThinkingMsgId, setExpandedThinkingMsgId] = useState<string | null>(
     null
   );
 
@@ -262,6 +268,15 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                 m.id === asstMsgId ? { ...m, blocks: [...m.blocks, blk] } : m
               )
             );
+          } else if (event === "reasoning") {
+            const rDelta = (payload as { delta?: string }).delta || "";
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === asstMsgId
+                  ? { ...m, reasoning: (m.reasoning || "") + rDelta }
+                  : m
+              )
+            );
           } else if (event === "token") {
             const tok = (payload as { text: string }).text || "";
             setMessages((prev) =>
@@ -394,7 +409,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
   };
 
   const composerCard = (
-    <div className="w-full max-w-2xl mx-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-sm focus-within:border-[#1D5AE6] focus-within:ring-2 focus-within:ring-[#1D5AE6]/20 transition p-3">
+    <div className="w-full max-w-2xl mx-auto rounded-2xl border border-line bg-canvas shadow-sm focus-within:border-[#1D5AE6] focus-within:ring-2 focus-within:ring-[#1D5AE6]/20 transition p-3">
       <div className="flex items-start gap-2.5 px-1">
         <Sparkles className="h-4 w-4 text-[#1D5AE6] shrink-0 mt-1.5" />
         <textarea
@@ -413,11 +428,11 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
         />
       </div>
 
-      <div className="mt-2 pt-2 border-t border-[var(--border-subtle)]/70 flex items-center justify-between gap-2 relative">
+      <div className="mt-2 pt-2 border-t border-line/70 flex items-center justify-between gap-2 relative">
         {/* Left: + Pin Patient Context Pill */}
         <div className="flex items-center gap-2">
           {pinnedPatient ? (
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-accent-wash)] text-[var(--accent-primary)] border border-[#1D5AE6]/25 px-2.5 py-1 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-status-info-soft text-primary border border-[#1D5AE6]/25 px-2.5 py-1 text-xs font-medium">
               <span className="font-mono-num font-semibold">
                 {pinnedPatient.patient_code}
               </span>
@@ -434,7 +449,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
             <button
               type="button"
               onClick={() => setPinDropdownOpen((o) => !o)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-tinted)] hover:border-[#1D5AE6] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-muted hover:border-[#1D5AE6] px-2.5 py-1 text-xs font-medium text-ink-muted hover:text-ink transition cursor-pointer"
             >
               <Paperclip className="h-3.5 w-3.5" />
               <span>Pin Patient</span>
@@ -442,7 +457,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
           )}
 
           {pinDropdownOpen && (
-            <div className="absolute bottom-11 left-0 z-30 w-72 max-h-56 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-raised)] shadow-xl p-1.5 text-xs">
+            <div className="absolute bottom-11 left-0 z-30 w-72 max-h-56 overflow-y-auto rounded-xl border border-line bg-surface-raised shadow-xl p-1.5 text-xs">
               {(pinPatients?.items || []).map((p) => (
                 <button
                   key={p.patient_code}
@@ -454,10 +469,10 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                     });
                     setPinDropdownOpen(false);
                   }}
-                  className="w-full text-left rounded-lg px-2.5 py-1.5 hover:bg-[var(--bg-tinted)] flex items-center justify-between cursor-pointer"
+                  className="w-full text-left rounded-lg px-2.5 py-1.5 hover:bg-surface-muted flex items-center justify-between cursor-pointer"
                 >
                   <span className="font-medium truncate">{p.name}</span>
-                  <span className="font-mono-num text-[var(--accent-primary)]">
+                  <span className="font-mono-num text-primary">
                     {p.patient_code}
                   </span>
                 </button>
@@ -468,7 +483,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
 
         {/* Right: Send / Stop Button */}
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-mono-num text-[var(--text-muted)] hidden sm:inline">
+          <span className="text-[11px] font-mono-num text-ink-subtle hidden sm:inline">
             {input.length}/1000
           </span>
           {isStreaming ? (
@@ -499,14 +514,14 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
 
   const windowBody = (
     <div
-      className={`flex bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden ${
+      className={`flex bg-surface border border-line overflow-hidden ${
         embeddedPage
           ? "rounded-2xl h-[calc(100dvh-132px)] min-h-[600px]"
-          : "w-[min(1220px,94vw)] h-[min(810px,86dvh)] rounded-[24px] shadow-[var(--shadow-elevated)] animate-modal-pop"
+          : "w-[min(1220px,94vw)] h-[min(810px,86dvh)] rounded-[24px] shadow-drawer animate-scale-in"
       }`}
     >
       {/* Left Sidebar (Reference Image 1 layout in Prodoc Cobalt) */}
-      <div className="hidden md:flex md:w-[256px] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 justify-between shrink-0">
+      <div className="hidden md:flex md:w-[256px] flex-col border-r border-line bg-surface p-4 justify-between shrink-0">
         <div className="space-y-4 min-h-0 flex flex-col flex-1">
           <div className="px-1 pt-1">
             <ProdocLogo subtitle="AI" />
@@ -523,7 +538,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
 
           <div className="space-y-1">
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={sessionFilter}
@@ -532,7 +547,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                   setSidebarTab("chats");
                 }}
                 placeholder="Search Chats"
-                className="w-full rounded-xl border border-transparent hover:border-[var(--border-subtle)] focus:border-[#1D5AE6] bg-[var(--bg-tinted)]/70 pl-8 pr-3 py-1.5 text-xs focus:outline-none"
+                className="w-full rounded-xl border border-transparent hover:border-line focus:border-[#1D5AE6] bg-surface-muted/70 pl-8 pr-3 py-1.5 text-xs focus:outline-none"
               />
             </div>
             <button
@@ -542,8 +557,8 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
               }
               className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
                 sidebarTab === "handbook"
-                  ? "bg-[var(--bg-accent-wash)] text-[var(--accent-primary)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-tinted)]"
+                  ? "bg-status-info-soft text-primary"
+                  : "text-ink-muted hover:bg-surface-muted"
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -555,7 +570,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
           <div className="flex-1 overflow-y-auto min-h-0 space-y-1 pr-1">
             {sidebarTab === "handbook" ? (
               <>
-                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
                   Handbook Policies
                 </div>
                 {handbookDocs.map((doc) => (
@@ -563,7 +578,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                     key={doc.slug}
                     type="button"
                     onClick={() => setSelectedHandbookSlug(doc.slug)}
-                    className="w-full text-left rounded-lg px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-tinted)] hover:text-[var(--text-primary)] truncate cursor-pointer"
+                    className="w-full text-left rounded-lg px-2.5 py-2 text-xs text-ink-muted hover:bg-surface-muted hover:text-ink truncate cursor-pointer"
                   >
                     {doc.title}
                   </button>
@@ -571,11 +586,11 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
               </>
             ) : (
               <>
-                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
                   Recent Chats
                 </div>
                 {filteredSessions.length === 0 ? (
-                  <div className="px-2.5 py-4 text-xs text-[var(--text-muted)]">
+                  <div className="px-2.5 py-4 text-xs text-ink-subtle">
                     No saved conversations yet.
                   </div>
                 ) : (
@@ -584,8 +599,8 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                       key={s.id}
                       className={`group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 text-xs transition ${
                         activeSessionId === s.id
-                          ? "bg-[var(--bg-accent-wash)] text-[var(--accent-primary)] font-medium"
-                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-tinted)]"
+                          ? "bg-status-info-soft text-primary font-medium"
+                          : "text-ink-muted hover:bg-surface-muted"
                       }`}
                     >
                       <button
@@ -635,10 +650,10 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
       </div>
 
       {/* Right Main Chat Canvas */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[var(--bg-tinted)]/45 relative">
+      <div className="flex-1 flex flex-col min-w-0 bg-surface-muted/45 relative">
         {/* Top Window Bar */}
-        <div className="h-13 px-5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+        <div className="h-13 px-5 border-b border-line bg-surface flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
             <span className="font-medium">
               LangGraph Guarded Assistant · Sarvam-105B + Hybrid RRF
@@ -654,7 +669,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                     navigate("/assistant");
                   }}
                   title="Open full page"
-                  className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="h-8 w-8 rounded-lg border border-line flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
                 </button>
@@ -662,7 +677,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                   type="button"
                   onClick={closeAssistant}
                   aria-label="Close assistant window"
-                  className="h-8 w-8 rounded-lg border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="h-8 w-8 rounded-lg border border-line flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -674,7 +689,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
         {isEmptyState ? (
           /* Centered Initial Hero + Centered Composer + Starter Pills (Reference Image 1) */
           <div className="flex-1 overflow-y-auto px-6 py-10 flex flex-col items-center justify-center">
-            <div className="h-12 w-12 rounded-2xl bg-[var(--bg-accent-wash)] border border-[#1D5AE6]/20 flex items-center justify-center mb-4">
+            <div className="h-12 w-12 rounded-2xl bg-status-info-soft border border-[#1D5AE6]/20 flex items-center justify-center mb-4">
               <Sparkles className="h-6 w-6 text-[#1D5AE6]" />
             </div>
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-center">
@@ -695,7 +710,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                   key={sp}
                   type="button"
                   onClick={() => void sendMessage(sp)}
-                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[#1D5AE6] hover:text-[var(--accent-primary)] px-3.5 py-1.5 text-xs text-[var(--text-secondary)] transition cursor-pointer"
+                  className="rounded-full border border-line bg-surface hover:border-[#1D5AE6] hover:text-primary px-3.5 py-1.5 text-xs text-ink-muted transition cursor-pointer"
                 >
                   {sp}
                 </button>
@@ -725,15 +740,47 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
 
                 return (
                   <div key={m.id} className="max-w-3xl space-y-2.5">
+                    {/* Mokinjay Collapsible ThinkingCard */}
+                    {m.reasoning && (
+                      <div className="rounded-lg border border-line bg-surface-muted overflow-hidden text-[11.5px]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedThinkingMsgId(
+                              expandedThinkingMsgId === m.id ? null : m.id
+                            )
+                          }
+                          className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-ink-muted hover:text-ink cursor-pointer"
+                        >
+                          {expandedThinkingMsgId === m.id ? (
+                            <ChevronDown className="h-3 w-3 shrink-0" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3 shrink-0" />
+                          )}
+                          <Brain className="h-3 w-3 shrink-0 text-primary" />
+                          <span>
+                            {m.streaming && !m.content
+                              ? "Thinking through clinical boundaries…"
+                              : "Thought before answering"}
+                          </span>
+                        </button>
+                        {expandedThinkingMsgId === m.id && (
+                          <p className="whitespace-pre-wrap border-t border-line px-3 py-2 text-[12px] italic text-ink-muted max-h-48 overflow-y-auto">
+                            {m.reasoning}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     {/* Collapsible Execution Step Trace */}
                     {m.steps.length > 0 && (
-                      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden text-xs">
+                      <div className="rounded-xl border border-line bg-surface overflow-hidden text-xs">
                         <button
                           type="button"
                           onClick={() =>
                             setExpandedStepsMsgId(showSteps ? null : m.id)
                           }
-                          className="w-full px-3.5 py-2 flex items-center justify-between text-[var(--text-secondary)] hover:bg-[var(--bg-tinted)]/50 cursor-pointer"
+                          className="w-full px-3.5 py-2 flex items-center justify-between text-ink-muted hover:bg-surface-muted/50 cursor-pointer"
                         >
                           <span className="flex items-center gap-2 font-medium">
                             {m.streaming ? (
@@ -746,7 +793,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                               {m.steps.length === 1 ? "" : "s"})
                             </span>
                             {m.latency_ms && (
-                              <span className="font-mono-num text-[11px] text-[var(--text-muted)]">
+                              <span className="font-mono-num text-[11px] text-ink-subtle">
                                 · {m.latency_ms}ms
                               </span>
                             )}
@@ -758,7 +805,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                           />
                         </button>
                         {showSteps && (
-                          <div className="px-3.5 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--bg-tinted)]/40 space-y-1.5">
+                          <div className="px-3.5 py-2.5 border-t border-line bg-surface-muted/40 space-y-1.5">
                             {m.steps.map((st) => (
                               <div
                                 key={st.id}
@@ -776,13 +823,13 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                                     className={
                                       st.status === "denied"
                                         ? "text-rose-600 dark:text-rose-300 font-medium"
-                                        : "text-[var(--text-secondary)]"
+                                        : "text-ink-muted"
                                     }
                                   >
                                     {st.label}
                                   </span>
                                 </span>
-                                <span className="font-mono-num text-[var(--text-muted)]">
+                                <span className="font-mono-num text-ink-subtle">
                                   {st.duration_ms > 0
                                     ? `${st.duration_ms}ms`
                                     : "..."}
@@ -799,11 +846,11 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
 
                     {/* Grounded Streamed Answer */}
                     {(m.content || m.streaming) && (
-                      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 text-sm leading-relaxed whitespace-pre-wrap">
+                      <div className="rounded-2xl border border-line bg-surface px-4 py-3.5 text-sm leading-relaxed whitespace-pre-wrap">
                         {m.content ? (
                           renderMessageWithCitationChips(m.content, m.citations)
                         ) : (
-                          <span className="inline-flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                          <span className="inline-flex items-center gap-2 text-xs text-ink-subtle">
                             <InlineSpinner className="h-3.5 w-3.5 text-[#1D5AE6]" />
                             <span>Synthesizing grounded response...</span>
                           </span>
@@ -819,7 +866,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                             key={cit.marker}
                             type="button"
                             onClick={() => setSelectedCitation(cit)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[#1D5AE6] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface hover:border-[#1D5AE6] px-2.5 py-1 text-[11px] font-medium text-ink-muted hover:text-primary transition cursor-pointer"
                           >
                             <span className="font-mono-num font-bold text-[#1D5AE6]">
                               [{cit.marker}]
@@ -857,7 +904,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                             key={f}
                             type="button"
                             onClick={() => void sendMessage(f)}
-                            className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[#1D5AE6] hover:text-[var(--accent-primary)] px-3 py-1 text-xs text-[var(--text-secondary)] transition cursor-pointer"
+                            className="rounded-full border border-line bg-surface hover:border-[#1D5AE6] hover:text-primary px-3 py-1 text-xs text-ink-muted transition cursor-pointer"
                           >
                             {f}
                           </button>
@@ -871,7 +918,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
             </div>
 
             {/* Docked Bottom Composer */}
-            <div className="p-3 sm:p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-md">
+            <div className="p-3 sm:p-4 border-t border-line bg-surface/90 backdrop-blur-md">
               {composerCard}
             </div>
           </>
