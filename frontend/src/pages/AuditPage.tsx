@@ -84,12 +84,12 @@ export function AuditPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Badge variant="outline">Governance & Security Telemetry</Badge>
+          <Badge variant="outline">Administration</Badge>
           <h1 className="text-2xl font-semibold tracking-tight text-ink mt-1.5">
-            Activity & Access Audit Log
+            Clinic Activity Log
           </h1>
           <p className="text-[13px] text-ink-muted mt-0.5">
-            Every patient access, mutation, AI tool execution, and RBAC/guardrail denial — newest first.
+            Recent sign-ins, record updates, appointment changes, and access checks — newest first.
           </p>
         </div>
 
@@ -120,7 +120,7 @@ export function AuditPage() {
               setQ(e.target.value);
               setPage(1);
             }}
-            placeholder="Filter target ID (PT-0014) or action (tool.search_patient)…"
+            placeholder="Search by patient code, booking reference, or staff action…"
             className="w-full rounded-lg border border-line bg-surface-muted/45 pl-9 pr-3 py-1.5 text-[13px] text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none"
           />
         </div>
@@ -162,16 +162,16 @@ export function AuditPage() {
           <option value="">All Entities</option>
           <option value="patient">Patient</option>
           <option value="appointment">Appointment</option>
-          <option value="chat">Chat / Guardrail</option>
-          <option value="chat_tool">AI Tool</option>
-          <option value="document">Document RAG</option>
+          <option value="chat">Assistant</option>
+          <option value="chat_tool">Assistant Lookup</option>
+          <option value="document">Clinic Handbook</option>
           <option value="audit">Audit</option>
           <option value="auth">Auth</option>
         </select>
       </div>
 
       {isLoading ? (
-        <SectionLoader label="Querying immutable audit trail…" />
+        <SectionLoader label="Loading clinic activity log…" />
       ) : !data || data.items.length === 0 ? (
         <div className="rounded-xl bg-surface border border-line py-14 px-6 text-center">
           <ScrollText className="w-8 h-8 text-ink-subtle mx-auto" />
@@ -421,7 +421,7 @@ export function AuditPage() {
 
               <div>
                 <p className="mb-1.5 text-[11.5px] font-medium text-ink-muted">
-                  Sanitized Metadata (Zero Raw PII)
+                  Additional Details
                 </p>
                 <pre className="rounded-lg border border-line bg-surface-muted p-3 font-mono-num text-[12px] text-ink whitespace-pre-wrap">
                   {JSON.stringify(selectedEvent.details || {}, null, 2)}

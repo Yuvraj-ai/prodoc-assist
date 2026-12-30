@@ -275,10 +275,8 @@ export function LoginPage() {
           </div>
 
           <p className="mt-2.5 text-[11px] leading-[1.45] text-[#5C6C75]">
-            <strong className="font-semibold text-[#3D4F58]">Note:</strong> All
-            seeded personas use fictional{" "}
-            <span className="font-mono-num">@example.com</span> records scoped
-            by <span className="font-mono-num">policy.py</span>.
+            <strong className="font-semibold text-[#3D4F58]">Note:</strong> Demo
+            accounts contain fictional sample records only.
           </p>
 
           {/* Horizontal Divider */}
@@ -379,7 +377,8 @@ export function LoginPage() {
             Your HIS holds half the story. Patient Journey OS holds the rest.
           </h2>
           <p className="mt-4 text-[15px] leading-[1.6] text-slate-300">
-            Experience query-level RBAC, hybrid semantic-lexical handbook retrieval, and an assistant that verifies every source.
+            Coordinate daily outpatient schedules, patient check-ins, clinic
+            handbook policies, and staff assistance in one calm workspace.
           </p>
 
           <button

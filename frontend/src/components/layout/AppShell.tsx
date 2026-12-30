@@ -12,9 +12,7 @@ import {
   Moon,
   PanelLeft,
   ScrollText,
-  Search,
   ShieldCheck,
-  SlidersHorizontal,
   Sun,
   UsersRound,
   X,
@@ -22,7 +20,6 @@ import {
 import { apiFetch } from "../../lib/api";
 import type { ClinicianSummary } from "../../types/api";
 import { useAuth } from "../../context/AuthContext";
-import { useAssistant } from "../../context/AssistantContext";
 import { useTheme } from "../../context/ThemeContext";
 import { IosSharpSpinner } from "../ui/Spinner";
 import { cn } from "../../lib/utils";
@@ -35,7 +32,7 @@ interface AppShellProps {
 const SIDEBAR_PIN_STORAGE_KEY = "prodoc-sidebar-pinned";
 
 const STAFF_PERSONAS = [
-  { key: "admin", label: "Admin", fullName: "Nisha Raghavan", sub: "Governance & Audit" },
+  { key: "admin", label: "Admin", fullName: "Nisha Raghavan", sub: "Clinic Administrator" },
   { key: "front_desk", label: "Front Desk", fullName: "Amit Solanki", sub: "Reception Desk 1" },
 ];
 
@@ -86,7 +83,6 @@ function ProdocWheelMark({ className }: { className?: string }) {
 
 export function AppShell({ children, floatingAssistant }: AppShellProps) {
   const { session, logout, loginWithDemo } = useAuth();
-  const { openAssistant, pageContextPatient } = useAssistant();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -236,11 +232,14 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
     .toUpperCase()
     .slice(0, 2);
 
-  const roleSubtitle = session.user.room_number
-    ? `${session.user.specialty || "Clinician"} · ${session.user.room_number}`
-    : session.user.role === "admin"
-      ? "Governance & Audit"
-      : "Reception Desk 1";
+  const roleSubtitle =
+    session.user.role === "admin"
+      ? "Clinic Administrator"
+      : session.user.role === "front_desk"
+        ? `Front Desk · ${session.user.room_number || "Reception Desk 1"}`
+        : `${session.user.specialty || "Clinician"}${
+            session.user.room_number ? ` · ${session.user.room_number}` : ""
+          }`;
 
   return (
     <div className="h-[100dvh] flex flex-col md:flex-row bg-canvas text-ink overflow-hidden">
@@ -326,33 +325,7 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
           )}
         </div>
 
-        {/* 2. Quick AI Search Trigger Row */}
-        <div className="border-b border-line px-2.5 py-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              openAssistant(pageContextPatient ?? undefined);
-            }}
-            title="Ask Prodoc AI (⌘K)"
-            className={cn(
-              "w-full h-9 rounded-xl flex items-center text-[13px] text-ink-muted hover:text-ink hover:bg-surface-muted/70 transition-colors cursor-pointer",
-              isExpanded ? "justify-between px-2.5" : "justify-center"
-            )}
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <Search className="h-4 w-4 text-ink-subtle shrink-0" />
-              {isExpanded && <span className="truncate">Ask Prodoc AI</span>}
-            </span>
-            {isExpanded && (
-              <kbd className="rounded border border-line bg-surface-muted px-1.5 py-0.5 font-mono-num text-[10px] text-ink-subtle">
-                ⌘K
-              </kbd>
-            )}
-          </button>
-        </div>
-
-        {/* 3. Main Menu + Safety & Demo Persona Card */}
+        {/* 2. Main Menu + Safety & Demo Persona Card */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-3 flex flex-col justify-between gap-4 min-h-0">
           <nav aria-label="Main navigation" className="space-y-1">
             {isExpanded && (
@@ -406,7 +379,7 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
                 </div>
                 <div className="min-w-0 leading-tight">
                   <div className="text-[10.5px] text-ink-muted">
-                    Safety guardrail:
+                    Demo environment
                   </div>
                   <div className="text-[11.5px] font-semibold text-ink tracking-tight">
                     SYNTHETIC DATA ONLY
@@ -415,7 +388,7 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
               </div>
 
               <p className="text-[11.5px] text-ink-muted leading-snug">
-                No clinical diagnosis or treatment advice. Switch demo clinic role:
+                For scheduling and policy lookup only. Switch account:
               </p>
 
               {/* Scalable Demo Persona Switcher inside Sidebar Card (handles 3 or 30+ doctors) */}
@@ -472,32 +445,8 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
           )}
         </div>
 
-        {/* 5. Preferences / Theme Utility Section (Reference Image 2 Bottom Rows) */}
-        <div className="border-t border-line px-2.5 py-2 space-y-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={toggleSidebarPinned}
-            title={
-              sidebarPinned
-                ? "Sidebar mode: Pinned expanded (click for hover view)"
-                : "Sidebar mode: Contracted hover (click to pin)"
-            }
-            className={cn(
-              "w-full h-9 rounded-xl flex items-center text-[13px] text-ink-muted hover:text-ink hover:bg-surface-muted/70 transition-colors cursor-pointer",
-              isExpanded ? "justify-between px-2.5" : "justify-center"
-            )}
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              <SlidersHorizontal className="h-4 w-4 shrink-0" />
-              {isExpanded && <span className="truncate">Sidebar view</span>}
-            </span>
-            {isExpanded && (
-              <span className="rounded-md bg-surface-muted border border-line px-1.5 py-0.5 text-[10.5px] font-medium text-ink">
-                {sidebarPinned ? "Expanded" : "Hover"}
-              </span>
-            )}
-          </button>
-
+        {/* 4. Theme Utility Row */}
+        <div className="border-t border-line px-2.5 py-2 shrink-0">
           <button
             type="button"
             onClick={toggleTheme}
@@ -569,7 +518,7 @@ export function AppShell({ children, floatingAssistant }: AppShellProps) {
 
               <div className="py-1 border-b border-line">
                 <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                  Switch Demo Account ({personaList.length})
+                  Switch Demo Account
                 </p>
                 {personaList.length > 5 && (
                   <div className="px-2.5 pb-1.5">

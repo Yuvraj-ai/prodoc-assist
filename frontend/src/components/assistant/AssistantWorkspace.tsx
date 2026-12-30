@@ -602,31 +602,31 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
             <span>New Chat</span>
           </button>
 
-          {/* Explicit 2-Tab Segmented Switcher so Recent Chats never disappear behind Handbook */}
+          {/* Clean 2-Tab Segmented Switcher — single-line labels, zero bracketed counts */}
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1 border border-line">
             <button
               type="button"
               onClick={() => setSidebarTab("chats")}
-              className={`rounded-lg py-1.5 px-2 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`rounded-lg py-1.5 px-2.5 text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                 sidebarTab === "chats"
                   ? "bg-surface text-ink shadow-xs font-semibold"
                   : "text-ink-muted hover:text-ink"
               }`}
             >
-              <Clock className="h-3.5 w-3.5" />
-              <span>Chats ({sessions.length})</span>
+              <Clock className="h-3.5 w-3.5 shrink-0" />
+              <span>Chats</span>
             </button>
             <button
               type="button"
               onClick={() => setSidebarTab("handbook")}
-              className={`rounded-lg py-1.5 px-2 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              className={`rounded-lg py-1.5 px-2.5 text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                 sidebarTab === "handbook"
                   ? "bg-surface text-ink shadow-xs font-semibold"
                   : "text-ink-muted hover:text-ink"
               }`}
             >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>Handbook (14)</span>
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              <span>Handbook</span>
             </button>
           </div>
 
@@ -648,7 +648,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
             {sidebarTab === "handbook" ? (
               <>
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                  Handbook Policies (Click to Read)
+                  Handbook Policies
                 </div>
                 {handbookDocs.map((doc) => (
                   <button
@@ -707,56 +707,40 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
             )}
           </div>
         </div>
-
-        {/* Bottom Role & Privacy Scope Card */}
-        <div className="mt-3 rounded-2xl bg-[#1D5AE6] text-white p-3.5 space-y-1 relative overflow-hidden">
-          <div className="text-xs font-semibold flex items-center justify-between">
-            <span>RBAC & Grounding Active</span>
-            <Sparkles className="h-3.5 w-3.5 text-blue-200" />
-          </div>
-          <p className="text-[11px] text-white/85 leading-snug">
-            Scoped to <span className="font-semibold">{session.user.name}</span>.
-            Contact PII stays in backend cards; every tool call is audited.
-          </p>
-        </div>
       </div>
 
       {/* Right Main Chat Canvas */}
       <div className="flex-1 flex flex-col min-w-0 bg-surface-muted/45 relative">
-        {/* Top Window Bar */}
-        <div className="h-13 px-5 border-b border-line bg-surface flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-ink-muted">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span className="font-medium">
-              LangGraph Guarded Assistant · Sarvam-105B + Hybrid RRF
-            </span>
+        {/* Top Window Bar (shown on floating modal; embedded /assistant needs no extra tech banner) */}
+        {!embeddedPage && (
+          <div className="h-12 px-5 border-b border-line bg-surface flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-medium text-ink-muted">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span>Prodoc Assistant</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  closeAssistant();
+                  navigate("/assistant");
+                }}
+                title="Open full page"
+                className="h-8 w-8 rounded-lg border border-line flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={closeAssistant}
+                aria-label="Close assistant window"
+                className="h-8 w-8 rounded-lg border border-line flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            {!embeddedPage && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeAssistant();
-                    navigate("/assistant");
-                  }}
-                  title="Open full page"
-                  className="h-8 w-8 rounded-lg border border-line flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={closeAssistant}
-                  aria-label="Close assistant window"
-                  className="h-8 w-8 rounded-lg border border-line flex items-center justify-center text-ink-muted hover:text-ink cursor-pointer"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </>
-            )}
-          </div>
-        </div>
+        )}
 
         {isEmptyState ? (
           /* Centered Initial Hero + Centered Composer + Starter Pills (Reference Image 1) */
@@ -832,8 +816,8 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                           <Brain className="h-3 w-3 shrink-0 text-primary" />
                           <span>
                             {m.streaming && !m.content
-                              ? "Thinking through clinical boundaries…"
-                              : "Thought before answering"}
+                              ? "Thinking…"
+                              : "Thought process"}
                           </span>
                         </button>
                         {expandedThinkingMsgId === m.id && (
@@ -861,14 +845,8 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                             )}
                             <span>
-                              Execution Trace ({m.steps.length} step
-                              {m.steps.length === 1 ? "" : "s"})
+                              {m.streaming ? "Checking records…" : "Sources checked"}
                             </span>
-                            {m.latency_ms && (
-                              <span className="font-mono-num text-[11px] text-ink-subtle">
-                                · {m.latency_ms}ms
-                              </span>
-                            )}
                           </span>
                           <ChevronDown
                             className={`h-3.5 w-3.5 transition ${
@@ -901,10 +879,8 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                                     {st.label}
                                   </span>
                                 </span>
-                                <span className="font-mono-num text-ink-subtle">
-                                  {st.duration_ms > 0
-                                    ? `${st.duration_ms}ms`
-                                    : "..."}
+                                <span className="text-ink-subtle">
+                                  {st.status === "running" ? "…" : ""}
                                 </span>
                               </div>
                             ))}
@@ -929,7 +905,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                         ) : (
                           <span className="inline-flex items-center gap-2 text-xs text-ink-subtle">
                             <InlineSpinner className="h-3.5 w-3.5 text-[#1D5AE6]" />
-                            <span>Synthesizing grounded response...</span>
+                            <span>Preparing answer…</span>
                           </span>
                         )}
                       </div>
@@ -1014,7 +990,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
       <ConfirmDestructiveModal
         isOpen={Boolean(deleteTargetSession)}
         title="Delete Saved Conversation?"
-        description="This permanently removes all messages, citations, and execution traces in this conversation thread from your account."
+        description="This permanently deletes this conversation and its messages from your account."
         targetLabel={deleteTargetSession?.title || null}
         confirmLabel="Delete Conversation"
         confirmAriaLabel="Confirm Delete Conversation"

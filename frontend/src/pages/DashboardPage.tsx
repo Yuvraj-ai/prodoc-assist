@@ -491,12 +491,12 @@ export function DashboardPage() {
           className="lg:col-span-7"
           title={
             isProviderMode
-              ? "My 7-Day Consultation Workload & Open Capacity"
-              : "Today's Room Capacity & Utilization (18 Slots / Clinician)"
+              ? "7-Day Consultation Schedule & Open Slots"
+              : "Today's Room Schedule & Open Slots"
           }
           subtitle={
             isProviderMode
-              ? "Strictly scoped to your own Room schedule"
+              ? "Your consultation room schedule over the next 7 days"
               : "Completed, checked-in, scheduled, and open 30-minute slots"
           }
         >
@@ -510,8 +510,8 @@ export function DashboardPage() {
           className="lg:col-span-5"
           title={
             isProviderMode && data.visit_mix
-              ? `My Visit Category Mix (${windowSpan.toUpperCase()})`
-              : `Appointment Outcomes (${windowSpan.toUpperCase()})`
+              ? "Visit Types"
+              : "Appointment Breakdown"
           }
           subtitle={
             isProviderMode

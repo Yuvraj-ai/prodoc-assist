@@ -109,7 +109,7 @@ export function PatientDetailPage() {
           <ShieldAlert className="h-9 w-9 text-rose-500 mx-auto" />
           <h2 className="font-semibold text-base mt-3">{msg}</h2>
           <p className="text-xs text-ink-subtle mt-1">
-            Missing and restricted patient IDs return identical responses to prevent ID probing. Unauthorized attempts are logged in Audit Events.
+            This patient chart is either unavailable or outside your assigned clinic care list.
           </p>
         </div>
       </div>
@@ -282,11 +282,11 @@ export function PatientDetailPage() {
           <div className="flex items-center justify-between pb-4 border-b border-line">
             <div>
               <h2 className="font-semibold text-base">
-                Longitudinal Appointment Timeline
+                Visit History
               </h2>
               <p className="text-xs text-ink-subtle">
                 {session?.user.role === "clinician"
-                  ? "Filtered strictly to appointments with you"
+                  ? "Appointments scheduled with you"
                   : "All clinic visits ordered newest first"}
               </p>
             </div>

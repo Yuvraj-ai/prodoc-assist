@@ -88,13 +88,9 @@ export function SourceInspectorDrawer({ citation, docSlug, onClose }: Props) {
               <BookOpen className="h-4.5 w-4.5" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-mono-num text-primary font-semibold">
+              <div className="flex items-center gap-2 text-xs text-primary font-medium">
                 <FileText className="h-3.5 w-3.5 shrink-0" />
-                <span>
-                  {citation
-                    ? `[${citation.marker}] · ${citation.filename}`
-                    : `${activeSlug}.md`}
-                </span>
+                <span>Clinic Handbook</span>
               </div>
               <h3 className="font-semibold text-base sm:text-lg text-ink truncate">
                 {citation?.title || docDetail?.title || "Clinic Handbook Source"}
@@ -116,7 +112,7 @@ export function SourceInspectorDrawer({ citation, docSlug, onClose }: Props) {
           {citation && (
             <div className="rounded-2xl border-2 border-primary/45 bg-status-info-soft/45 p-5 shadow-xs">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-primary mb-2">
-                Cited Evidence Passage · {citation.heading}
+                Referenced Section · {citation.heading}
               </div>
               <MarkdownMessage content={citation.excerpt} citations={[]} />
             </div>
@@ -132,10 +128,7 @@ export function SourceInspectorDrawer({ citation, docSlug, onClose }: Props) {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                    Full Handbook Document ({docDetail.chunks.length} sections)
-                  </span>
-                  <span className="text-xs font-mono-num text-ink-subtle">
-                    {docDetail.filename}
+                    Document Sections
                   </span>
                 </div>
 

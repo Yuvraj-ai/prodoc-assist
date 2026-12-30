@@ -331,6 +331,10 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
     expect(
       await screen.findByText("Show my Tuesday review notes")
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Chats$/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Handbook$/i })
+    ).toBeInTheDocument();
     expect(screen.getByText("3 scheduled visits").tagName.toLowerCase()).toBe(
       "strong"
     );

@@ -91,7 +91,7 @@ function ConfirmationCard({ data }: { data: Record<string, unknown> }) {
           </span>
         </span>
         <span className="rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11px] font-medium">
-          Human Confirmation Required
+          Review & Confirm
         </span>
       </div>
 
@@ -177,7 +177,7 @@ function ConfirmationCard({ data }: { data: Record<string, unknown> }) {
       <ConfirmDestructiveModal
         isOpen={cancelModalOpen}
         title="Confirm Appointment Cancellation?"
-        description="This permanently cancels the scheduled slot and records the cancellation in the immutable clinic audit log."
+        description="This permanently cancels the scheduled slot and records the change in the clinic activity log."
         targetLabel={`${String(data.booking_ref || "")} · ${String(data.patient_name || "")} (${String(data.patient_code || "")})`}
         warningNote={
           data.late_fee_applies
@@ -236,7 +236,7 @@ export function AssistantBlocks({ blocks }: { blocks: AssistantBlock[] }) {
                   </div>
                 </div>
                 <span className="text-[10px] font-medium rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 px-2 py-0.5">
-                  Backend-Rendered PII Card
+                  Patient Chart
                 </span>
               </div>
 

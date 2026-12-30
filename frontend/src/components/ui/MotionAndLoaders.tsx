@@ -100,9 +100,6 @@ export function SectionLoader({
     <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-line bg-surface text-center animate-fade-in">
       <IosDefaultSpinner className="w-6 h-6 text-primary" />
       <p className="mt-3 text-[13px] font-medium text-ink">{label}</p>
-      <p className="mt-0.5 text-[11.5px] text-ink-subtle">
-        Enforcing role-scoped database permissions
-      </p>
     </div>
   );
 }

@@ -340,7 +340,7 @@ export function AppointmentsPage() {
               }}
               className="rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-medium"
             >
-              <option value="">All Clinicians ({clinicians.length})</option>
+              <option value="">All Clinicians</option>
               {clinicians.map((c) => (
                 <option key={c.key} value={c.key}>
                   {c.name} ({c.room_number})
@@ -478,9 +478,7 @@ export function AppointmentsPage() {
                   onClick={() => setBoardShowAllCols((v) => !v)}
                   className="h-7 px-2.5 rounded-lg border border-line bg-surface-muted/70 hover:text-primary font-medium cursor-pointer"
                 >
-                  {boardShowAllCols
-                    ? "3-column view"
-                    : `Scroll all (${filteredClinicians.length})`}
+                  {boardShowAllCols ? "3-column view" : "Scroll all"}
                 </button>
               </div>
             </div>
