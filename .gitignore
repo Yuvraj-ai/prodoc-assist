@@ -28,3 +28,4 @@ frontend/tsconfig.tsbuildinfo
 .vercel/
 .superpowers/
 .DS_Store
+.directory
