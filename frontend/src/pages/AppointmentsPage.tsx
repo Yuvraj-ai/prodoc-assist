@@ -58,12 +58,17 @@ export function AppointmentsPage() {
   const [boardDate, setBoardDate] = useState(todayIso());
   const [statusFilter, setStatusFilter] = useState("");
   const [visitTypeFilter, setVisitTypeFilter] = useState("");
+  const [specialtyFilter, setSpecialtyFilter] = useState("");
   const [clinicianFilter, setClinicianFilter] = useState("");
+  const [clinicianSearch, setClinicianSearch] = useState("");
+  const [boardColOffset, setBoardColOffset] = useState(0);
+  const [boardShowAllCols, setBoardShowAllCols] = useState(false);
   const [patientFilter, setPatientFilter] = useState("");
   const [hideCompleted, setHideCompleted] = useState(false);
   const [page, setPage] = useState(1);
   const [sortCol, setSortCol] = useState<"slot" | "patient" | "clinician" | "category" | "status">("slot");
   const [sortDir, setSortDir] = useState<SortDirection>("asc");
+  const COLS_PER_VIEW = 3;
 
   const toggleSort = (col: typeof sortCol) => {
     if (sortCol === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -91,11 +96,47 @@ export function AppointmentsPage() {
     queryFn: () => apiFetch<ClinicianSummary[]>("/api/clinicians"),
   });
 
-  const visibleClinicians = isClinician
-    ? clinicians.filter((c) => c.key === session?.user.key)
-    : clinicianFilter
-    ? clinicians.filter((c) => c.key === clinicianFilter)
-    : clinicians;
+  const uniqueSpecialties = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of clinicians) {
+      if (c.specialty) set.add(c.specialty);
+    }
+    return Array.from(set).sort();
+  }, [clinicians]);
+
+  const filteredClinicians = useMemo(() => {
+    if (isClinician) {
+      return clinicians.filter((c) => c.key === session?.user.key);
+    }
+    const q = clinicianSearch.trim().toLowerCase();
+    return clinicians.filter((c) => {
+      if (clinicianFilter && c.key !== clinicianFilter) return false;
+      if (specialtyFilter && c.specialty !== specialtyFilter) return false;
+      if (
+        q &&
+        !c.name.toLowerCase().includes(q) &&
+        !(c.room_number || "").toLowerCase().includes(q) &&
+        !(c.specialty || "").toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [
+    isClinician,
+    clinicians,
+    session?.user.key,
+    clinicianFilter,
+    specialtyFilter,
+    clinicianSearch,
+  ]);
+
+  const safeOffset =
+    boardColOffset >= filteredClinicians.length ? 0 : boardColOffset;
+  const visibleClinicians =
+    boardShowAllCols || filteredClinicians.length <= COLS_PER_VIEW
+      ? filteredClinicians
+      : filteredClinicians.slice(safeOffset, safeOffset + COLS_PER_VIEW);
 
   const params = new URLSearchParams();
   if (viewMode === "board") {
@@ -267,22 +308,58 @@ export function AppointmentsPage() {
             </div>
           )}
 
-          {!isClinician && (
+          {!isClinician && uniqueSpecialties.length > 1 && (
             <select
-              value={clinicianFilter}
+              aria-label="Filter by specialty"
+              value={specialtyFilter}
               onChange={(e) => {
-                setClinicianFilter(e.target.value);
+                setSpecialtyFilter(e.target.value);
+                setClinicianFilter("");
+                setBoardColOffset(0);
                 setPage(1);
               }}
               className="rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-medium"
             >
-              <option value="">All Clinicians</option>
+              <option value="">All Specialties</option>
+              {uniqueSpecialties.map((sp) => (
+                <option key={sp} value={sp}>
+                  {sp}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {!isClinician && (
+            <select
+              aria-label="Filter by clinician"
+              value={clinicianFilter}
+              onChange={(e) => {
+                setClinicianFilter(e.target.value);
+                setBoardColOffset(0);
+                setPage(1);
+              }}
+              className="rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-medium"
+            >
+              <option value="">All Clinicians ({clinicians.length})</option>
               {clinicians.map((c) => (
                 <option key={c.key} value={c.key}>
                   {c.name} ({c.room_number})
                 </option>
               ))}
             </select>
+          )}
+
+          {!isClinician && clinicians.length > 3 && viewMode === "board" && (
+            <input
+              type="text"
+              value={clinicianSearch}
+              onChange={(e) => {
+                setClinicianSearch(e.target.value);
+                setBoardColOffset(0);
+              }}
+              placeholder="Search doctor / room…"
+              className="rounded-xl border border-line bg-canvas px-3 py-2 text-xs w-44"
+            />
           )}
 
           <select
@@ -350,18 +427,77 @@ export function AppointmentsPage() {
               })}
             </div>
           )}
+          {/* Column Window Bar when clinic scales beyond 3 doctors */}
+          {!isClinician && filteredClinicians.length > COLS_PER_VIEW && (
+            <div className="rounded-xl bg-surface border border-line px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-mono-num text-ink-muted">
+                {boardShowAllCols
+                  ? `Showing all ${filteredClinicians.length} clinicians (horizontal scroll)`
+                  : `${safeOffset + 1}–${Math.min(
+                      safeOffset + COLS_PER_VIEW,
+                      filteredClinicians.length
+                    )} of ${filteredClinicians.length} clinicians`}
+              </span>
+              <div className="inline-flex items-center gap-1.5">
+                {!boardShowAllCols && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Previous clinicians"
+                      disabled={safeOffset === 0}
+                      onClick={() =>
+                        setBoardColOffset((o) => Math.max(0, o - COLS_PER_VIEW))
+                      }
+                      className="h-7 px-2 rounded-lg border border-line hover:bg-surface-muted disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span>Prev</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next clinicians"
+                      disabled={
+                        safeOffset + COLS_PER_VIEW >= filteredClinicians.length
+                      }
+                      onClick={() =>
+                        setBoardColOffset((o) =>
+                          o + COLS_PER_VIEW < filteredClinicians.length
+                            ? o + COLS_PER_VIEW
+                            : o
+                        )
+                      }
+                      className="h-7 px-2 rounded-lg border border-line hover:bg-surface-muted disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setBoardShowAllCols((v) => !v)}
+                  className="h-7 px-2.5 rounded-lg border border-line bg-surface-muted/70 hover:text-primary font-medium cursor-pointer"
+                >
+                  {boardShowAllCols
+                    ? "3-column view"
+                    : `Scroll all (${filteredClinicians.length})`}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="rounded-xl bg-surface border border-line overflow-hidden">
-          <div className="max-h-[calc(100dvh-270px)] overflow-auto relative">
+          <div className="max-h-[calc(100dvh-230px)] overflow-auto relative">
           <table className="w-full text-sm border-collapse sm:min-w-[640px]">
             <thead>
               <tr className="bg-surface-muted">
-                <th className="sticky top-0 z-10 bg-surface-muted py-3 px-3 sm:px-4 text-left text-xs font-semibold uppercase tracking-wider text-ink-subtle w-20 sm:w-24 shadow-[inset_0_-1px_0_0_var(--line)]">
+                <th className="sticky top-0 left-0 z-20 bg-surface-muted py-3 px-3 sm:px-4 text-left text-xs font-semibold uppercase tracking-wider text-ink-subtle w-20 sm:w-24 shadow-[inset_0_-1px_0_0_var(--line),inset_-1px_0_0_0_var(--line)]">
                   IST Slot
                 </th>
                 {visibleClinicians.map((clin, idx) => (
                   <th
                     key={clin.key}
-                    className={`sticky top-0 z-10 bg-surface-muted py-3 px-3 sm:px-4 text-left shadow-[inset_0_-1px_0_0_var(--line)] ${
+                    className={`sticky top-0 z-10 bg-surface-muted py-3 px-3 sm:px-4 text-left min-w-[260px] shadow-[inset_0_-1px_0_0_var(--line)] ${
                       !clinicianFilter && idx > 0 ? "hidden sm:table-cell" : ""
                     }`}
                   >
@@ -376,7 +512,7 @@ export function AppointmentsPage() {
             <tbody className="divide-y divide-line">
               {DAILY_SLOTS.map((slotTime) => (
                 <tr key={slotTime} className="group">
-                  <td className="py-2.5 px-3 sm:px-4 font-mono-num text-xs font-semibold text-ink-muted align-top">
+                  <td className="sticky left-0 z-10 bg-surface py-2.5 px-3 sm:px-4 font-mono-num text-xs font-semibold text-ink-muted align-top shadow-[inset_-1px_0_0_0_var(--line)]">
                     {slotTime}
                   </td>
                   {visibleClinicians.map((clin, idx) => {

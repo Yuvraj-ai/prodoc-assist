@@ -20,6 +20,7 @@ import type {
 } from "../../types/api";
 import { StatusBadge } from "../ui/StatusBadge";
 import { InlineSpinner } from "../ui/MotionAndLoaders";
+import { ConfirmDestructiveModal } from "../ui/ConfirmDestructiveModal";
 
 function ConfirmationCard({ data }: { data: Record<string, unknown> }) {
   const qc = useQueryClient();
@@ -27,10 +28,12 @@ function ConfirmationCard({ data }: { data: Record<string, unknown> }) {
     "idle"
   );
   const [resultMsg, setResultMsg] = useState<string | null>(null);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
 
   const isBooking = data.kind === "book_appointment";
 
   const handleConfirm = async () => {
+    setCancelModalOpen(false);
     setState("submitting");
     try {
       if (isBooking) {
@@ -152,14 +155,41 @@ function ConfirmationCard({ data }: { data: Record<string, unknown> }) {
           <button
             type="button"
             disabled={state === "submitting"}
-            onClick={() => void handleConfirm()}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-[#1D5AE6] hover:bg-[#1648C7] text-white px-3.5 py-2 text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+            onClick={() => {
+              if (isBooking) {
+                void handleConfirm();
+              } else {
+                setCancelModalOpen(true);
+              }
+            }}
+            className={`ml-auto inline-flex items-center gap-1.5 rounded-xl text-white px-3.5 py-2 text-xs font-semibold transition cursor-pointer disabled:opacity-60 ${
+              isBooking
+                ? "bg-[#1D5AE6] hover:bg-[#1648C7]"
+                : "bg-rose-600 hover:bg-rose-700"
+            }`}
           >
             {state === "submitting" && <InlineSpinner className="h-3.5 w-3.5" />}
             <span>{isBooking ? "Confirm Booking" : "Confirm Cancellation"}</span>
           </button>
         </div>
       )}
+
+      <ConfirmDestructiveModal
+        isOpen={cancelModalOpen}
+        title="Confirm Appointment Cancellation?"
+        description="This permanently cancels the scheduled slot and records the cancellation in the immutable clinic audit log."
+        targetLabel={`${String(data.booking_ref || "")} · ${String(data.patient_name || "")} (${String(data.patient_code || "")})`}
+        warningNote={
+          data.late_fee_applies
+            ? "Within 24 hours of slot start — INR 200 late cancellation fee applies per Sunrise Health policy."
+            : null
+        }
+        confirmLabel="Yes, Cancel Appointment"
+        cancelLabel="Keep Appointment"
+        loading={state === "submitting"}
+        onClose={() => setCancelModalOpen(false)}
+        onConfirm={() => void handleConfirm()}
+      />
     </div>
   );
 }

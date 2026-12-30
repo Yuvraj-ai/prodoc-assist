@@ -9,12 +9,14 @@ from zoneinfo import ZoneInfo
 
 from argon2 import PasswordHasher
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from backend.app.ai.provider import SarvamProvider
 from backend.app.core.config import get_settings
 from backend.app.db.models import (
     Appointment,
+    ChatMessage,
+    ChatSession,
     Document,
     DocumentChunk,
     Patient,
@@ -71,7 +73,51 @@ def _resolve_today_status(
     return ("scheduled", None, None, None)
 
 
-async def run_seed(*, provider: Any | None = None) -> SeedStats:
+STARTER_DEMO_CHATS: dict[str, dict[str, str]] = {
+    "admin": {
+        "title": "Clinic hours & medical record retention",
+        "user": "What are Sunrise Health Clinic's operating hours and how long are visit records retained?",
+        "assistant": (
+            "**Operating Hours:** Sunrise Health Clinic is open Monday through Saturday from **09:00 to 18:00 IST** (closed Sundays and gazetted public holidays).\n\n"
+            "**Record Retention:** Outpatient visit summaries, billing receipts, and audit trails are retained for **7 years** from the last recorded visit."
+        ),
+    },
+    "front_desk": {
+        "title": "Consultation tariff & 24h cancellation policy",
+        "user": "Remind me of new consultation vs 15-day follow-up fees and the late cancellation rule.",
+        "assistant": (
+            "- **New Consultation:** **INR 500** (30-minute slot)\n"
+            "- **Follow-Up (within 15 calendar days, same clinician):** **INR 300**\n"
+            "- **Cancellation Window:** At least **24 hours** notice before slot start incurs **INR 0**; cancellations within 24 hours carry a **INR 200** late-cancellation fee."
+        ),
+    },
+    "dr_a": {
+        "title": "Morning lab sample collection window",
+        "user": "What are the morning phlebotomy sample collection hours for fasting patients?",
+        "assistant": (
+            "Morning fasting sample collection runs **09:00 to 11:30 IST** Monday through Saturday. Patients scheduled for fasting lipid or glucose panels are advised an **8 to 12 hour** water-only fast prior to arrival."
+        ),
+    },
+    "dr_b": {
+        "title": "Shared-care patient access rules",
+        "user": "How does shared-care chart visibility work when another clinician refers a patient to me?",
+        "assistant": (
+            "Clinicians can access patients where they are the **primary clinician** or hold at least one **non-cancelled appointment** (`scheduled`, `checked_in`, `completed`, or `no_show`). If the only shared appointment is cancelled, shared-care access is automatically revoked."
+        ),
+    },
+    "dr_c": {
+        "title": "Pediatric guardian check-in requirements",
+        "user": "What check-in verification is required for minor patients under 18?",
+        "assistant": (
+            "For any patient **under 18 years of age**, reception verifies an accompanying parent or legal guardian's photo ID and ensures **`guardian_name`** is recorded on the chart before marking the visit **`checked_in`**."
+        ),
+    },
+}
+
+
+async def run_seed(
+    *, provider: Any | None = None, preserve_chats: bool = True
+) -> SeedStats:
     settings = get_settings()
     eff_provider = provider or SarvamProvider(settings)
 
@@ -108,6 +154,53 @@ async def run_seed(*, provider: Any | None = None) -> SeedStats:
     today_ist = now_utc.astimezone(IST).date()
 
     with session_scope(direct=True) as db:
+        preserved_sessions: list[dict[str, Any]] = []
+        if preserve_chats:
+            existing_users = {
+                u.id: u.key for u in db.scalars(select(User)).all()
+            }
+            existing_patients = {
+                p.id: p.patient_code for p in db.scalars(select(Patient)).all()
+            }
+            for cs in db.scalars(
+                select(ChatSession).order_by(ChatSession.created_at.asc())
+            ).all():
+                u_key = existing_users.get(cs.user_id)
+                if not u_key:
+                    continue
+                msgs = db.scalars(
+                    select(ChatMessage)
+                    .where(ChatMessage.session_id == cs.id)
+                    .order_by(ChatMessage.id.asc())
+                ).all()
+                preserved_sessions.append(
+                    {
+                        "id": cs.id,
+                        "user_key": u_key,
+                        "patient_code": (
+                            existing_patients.get(cs.context_patient_id)
+                            if cs.context_patient_id
+                            else None
+                        ),
+                        "title": cs.title,
+                        "created_at": cs.created_at,
+                        "updated_at": cs.updated_at,
+                        "messages": [
+                            {
+                                "role": m.role,
+                                "content": m.content,
+                                "blocks": list(m.blocks or []),
+                                "citations": list(m.citations or []),
+                                "steps": list(m.steps or []),
+                                "followups": list(m.followups or []),
+                                "latency_ms": m.latency_ms,
+                                "created_at": m.created_at,
+                            }
+                            for m in msgs
+                        ],
+                    }
+                )
+
         db.execute(
             text(
                 "TRUNCATE TABLE audit_events, chat_messages, chat_sessions, "
@@ -115,6 +208,7 @@ async def run_seed(*, provider: Any | None = None) -> SeedStats:
                 "RESTART IDENTITY CASCADE"
             )
         )
+        db.expunge_all()
 
         user_by_key: dict[str, User] = {}
         for u in users_raw:
@@ -247,6 +341,77 @@ async def run_seed(*, provider: Any | None = None) -> SeedStats:
         db.execute(
             text("SELECT setval('booking_ref_seq', :bval, true)"), {"bval": max_b_num}
         )
+
+        users_with_sessions: set[str] = set()
+        for snap in preserved_sessions:
+            u_obj = user_by_key.get(snap["user_key"])
+            if not u_obj:
+                continue
+            users_with_sessions.add(snap["user_key"])
+            p_obj = (
+                patient_by_code.get(snap["patient_code"])
+                if snap["patient_code"]
+                else None
+            )
+            restored_cs = ChatSession(
+                id=snap["id"],
+                user_id=u_obj.id,
+                context_patient_id=p_obj.id if p_obj else None,
+                title=snap["title"],
+                created_at=snap["created_at"],
+                updated_at=snap["updated_at"],
+            )
+            db.add(restored_cs)
+            db.flush()
+            for m_snap in snap["messages"]:
+                db.add(
+                    ChatMessage(
+                        session_id=restored_cs.id,
+                        user_id=u_obj.id,
+                        role=m_snap["role"],
+                        content=m_snap["content"],
+                        blocks=m_snap["blocks"],
+                        citations=m_snap["citations"],
+                        steps=m_snap["steps"],
+                        followups=m_snap["followups"],
+                        latency_ms=m_snap["latency_ms"],
+                        created_at=m_snap["created_at"],
+                    )
+                )
+
+        # Ensure every demo account starts with at least 1 saved conversation
+        starter_ts = now_utc - timedelta(hours=3)
+        for u_key, starter in STARTER_DEMO_CHATS.items():
+            if u_key in users_with_sessions or u_key not in user_by_key:
+                continue
+            u_obj = user_by_key[u_key]
+            starter_cs = ChatSession(
+                user_id=u_obj.id,
+                title=starter["title"],
+                created_at=starter_ts,
+                updated_at=starter_ts + timedelta(seconds=2),
+            )
+            db.add(starter_cs)
+            db.flush()
+            db.add(
+                ChatMessage(
+                    session_id=starter_cs.id,
+                    user_id=u_obj.id,
+                    role="user",
+                    content=starter["user"],
+                    created_at=starter_ts,
+                )
+            )
+            db.add(
+                ChatMessage(
+                    session_id=starter_cs.id,
+                    user_id=u_obj.id,
+                    role="assistant",
+                    content=starter["assistant"],
+                    latency_ms=640,
+                    created_at=starter_ts + timedelta(seconds=2),
+                )
+            )
 
     return SeedStats(
         users=len(users_raw),

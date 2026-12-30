@@ -100,6 +100,48 @@ describe("Login & Role-Tailored Dashboards", () => {
     expect(screen.queryByText(/Audit Log/i)).not.toBeInTheDocument();
   });
 
+  it("houses brand, synthetic safety card, demo switcher, theme toggle, and pinned/hover sidebar toggle inside AppShell aside", async () => {
+    const user = (await import("@testing-library/user-event")).default.setup();
+    const adminSession: SessionPayload = {
+      user: {
+        id: 1,
+        key: "admin",
+        email: "nisha.raghavan@example.com",
+        name: "Nisha Raghavan",
+        role: "admin",
+        specialty: null,
+        room_number: null,
+      },
+      capabilities: {
+        can_create_patient: true,
+        can_edit_patient: true,
+        can_book_any_clinician: true,
+        can_complete_appointment: true,
+        can_view_audit: true,
+      },
+    };
+    const { container } = wrapWithProviders(
+      <AppShell>
+        <div>Workspace Main</div>
+      </AppShell>,
+      adminSession
+    );
+
+    const aside = container.querySelector("aside")!;
+    expect(aside).not.toBeNull();
+    // Pinned expanded by default -> w-[264px]
+    expect(aside.className).toContain("w-[264px]");
+    expect(aside.textContent).toMatch(/SYNTHETIC DATA ONLY/i);
+    expect(aside.textContent).toMatch(/Nisha Raghavan/i);
+
+    const toggleBtn = screen.getByRole("button", {
+      name: /Toggle sidebar mode/i,
+    });
+    await user.click(toggleBtn);
+    // Switched to contracted hover rail -> w-[64px] when not hovered
+    expect(aside.className).toContain("w-[64px]");
+  });
+
   it("renders Provider Day Sheet KPIs when DashboardPage receives clinician summary", async () => {
     vi.stubGlobal(
       "fetch",

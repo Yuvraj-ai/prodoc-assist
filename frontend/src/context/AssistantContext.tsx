@@ -15,6 +15,9 @@ interface AssistantContextValue {
   setPinnedPatient: (pat: PinnedPatient | null) => void;
   pendingPrompt: string | null;
   consumePendingPrompt: () => void;
+  /** undefined = auto-load latest saved session; null = explicit New Chat; string = active session UUID */
+  activeSessionByUser: Record<string, string | null | undefined>;
+  setActiveSessionForUser: (userKey: string, sessionId: string | null) => void;
 }
 
 const AssistantContext = createContext<AssistantContextValue>({
@@ -27,6 +30,8 @@ const AssistantContext = createContext<AssistantContextValue>({
   setPinnedPatient: () => {},
   pendingPrompt: null,
   consumePendingPrompt: () => {},
+  activeSessionByUser: {},
+  setActiveSessionForUser: () => {},
 });
 
 export function AssistantProvider({ children }: { children: React.ReactNode }) {
@@ -34,6 +39,16 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [pinnedPatient, setPinnedPatient] = useState<PinnedPatient | null>(null);
   const [pageContextPatient, setPageContextPatient] = useState<PinnedPatient | null>(null);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const [activeSessionByUser, setActiveSessionByUser] = useState<
+    Record<string, string | null | undefined>
+  >({});
+
+  const setActiveSessionForUser = useCallback(
+    (userKey: string, sessionId: string | null) => {
+      setActiveSessionByUser((prev) => ({ ...prev, [userKey]: sessionId }));
+    },
+    []
+  );
 
   const openAssistant = useCallback(
     (pat?: PinnedPatient | null, initialPrompt?: string) => {
@@ -83,6 +98,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
         setPinnedPatient,
         pendingPrompt,
         consumePendingPrompt,
+        activeSessionByUser,
+        setActiveSessionForUser,
       }}
     >
       {children}

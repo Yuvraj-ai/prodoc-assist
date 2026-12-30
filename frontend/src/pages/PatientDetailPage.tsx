@@ -24,6 +24,7 @@ import { PatientFormModal } from "../components/patients/PatientFormModal";
 import { BookAppointmentModal } from "../components/appointments/BookAppointmentModal";
 import { CancelAppointmentModal } from "../components/appointments/CancelAppointmentModal";
 import { CompleteAppointmentModal } from "../components/appointments/CompleteAppointmentModal";
+import { ConfirmDestructiveModal } from "../components/ui/ConfirmDestructiveModal";
 import { SectionLoader } from "../components/ui/MotionAndLoaders";
 
 export function PatientDetailPage() {
@@ -38,6 +39,9 @@ export function PatientDetailPage() {
     null
   );
   const [completeTarget, setCompleteTarget] = useState<AppointmentItem | null>(
+    null
+  );
+  const [noShowTarget, setNoShowTarget] = useState<AppointmentItem | null>(
     null
   );
 
@@ -362,12 +366,7 @@ export function PatientDetailPage() {
                     {appt.allowed_actions.includes("no_show") && (
                       <button
                         type="button"
-                        onClick={() =>
-                          statusMut.mutate({
-                            ref: appt.booking_ref,
-                            status: "no_show",
-                          })
-                        }
+                        onClick={() => setNoShowTarget(appt)}
                         className="rounded-lg border border-rose-500/30 text-rose-600 dark:text-rose-300 px-2.5 py-1 text-xs font-medium cursor-pointer"
                       >
                         No-Show
@@ -414,6 +413,28 @@ export function PatientDetailPage() {
       <CompleteAppointmentModal
         appointment={completeTarget}
         onClose={() => setCompleteTarget(null)}
+      />
+      <ConfirmDestructiveModal
+        isOpen={Boolean(noShowTarget)}
+        title="Mark Appointment as No-Show?"
+        description="No-Show is a final status and cannot be reverted back to Scheduled or Checked In."
+        targetLabel={
+          noShowTarget
+            ? `${noShowTarget.booking_ref} · ${noShowTarget.start_at_ist_label} (${noShowTarget.clinician_name})`
+            : null
+        }
+        confirmLabel="Confirm No-Show"
+        cancelLabel="Keep Appointment"
+        loading={statusMut.isPending}
+        onClose={() => setNoShowTarget(null)}
+        onConfirm={() => {
+          if (!noShowTarget) return;
+          const ref = noShowTarget.booking_ref;
+          statusMut.mutate(
+            { ref, status: "no_show" },
+            { onSuccess: () => setNoShowTarget(null) }
+          );
+        }}
       />
     </div>
   );

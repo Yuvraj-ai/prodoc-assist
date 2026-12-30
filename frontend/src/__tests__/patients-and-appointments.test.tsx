@@ -203,4 +203,53 @@ describe("Patients, Appointments Board|List & Modals", () => {
     await user.selectOptions(statusSelect, "scheduled");
     expect(onFilter).toHaveBeenCalledWith("scheduled");
   });
+
+  it("scales Slot Board cleanly beyond 3 clinicians via specialty filter and 3-column pager", async () => {
+    const user = userEvent.setup();
+    const sixClinicians = [
+      { id: 3, key: "dr_1", name: "Dr. Aruna Bhatt", specialty: "General Medicine", room_number: "Room 101" },
+      { id: 4, key: "dr_2", name: "Dr. Balaji Raman", specialty: "Internal Medicine", room_number: "Room 102" },
+      { id: 5, key: "dr_3", name: "Dr. Chitra Menon", specialty: "Pediatrics", room_number: "Room 103" },
+      { id: 6, key: "dr_4", name: "Dr. Devendra Kulkarni", specialty: "Cardiology", room_number: "Room 104" },
+      { id: 7, key: "dr_5", name: "Dr. Esha Deshmukh", specialty: "Dermatology", room_number: "Room 105" },
+      { id: 8, key: "dr_6", name: "Dr. Farhan Qureshi", specialty: "Cardiology", room_number: "Room 106" },
+    ];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (String(url).includes("/api/clinicians")) {
+          return { ok: true, status: 200, json: async () => sixClinicians };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ items: [], total: 0, page: 1, page_size: 100 }),
+        };
+      })
+    );
+
+    wrap(<AppointmentsPage />);
+
+    // Default paged window shows clinicians 1-3 of 6, keeping columns wide & readable!
+    expect(await screen.findByText(/1–3 of 6 clinicians/i)).toBeInTheDocument();
+    expect(screen.getByText("Dr. Aruna Bhatt")).toBeInTheDocument();
+    expect(screen.queryByText("Dr. Devendra Kulkarni")).not.toBeInTheDocument();
+
+    // Advance to next 3 clinicians -> shows 4-6 of 6!
+    await user.click(screen.getByRole("button", { name: /Next clinicians/i }));
+    expect(await screen.findByText(/4–6 of 6 clinicians/i)).toBeInTheDocument();
+    expect(screen.getByText("Dr. Devendra Kulkarni")).toBeInTheDocument();
+
+    // Filter by Cardiology specialty -> narrows directly to the 2 Cardiology doctors!
+    await user.selectOptions(
+      screen.getByLabelText(/Filter by specialty/i),
+      "Cardiology"
+    );
+    expect(screen.getByText("Dr. Devendra Kulkarni")).toBeInTheDocument();
+    expect(screen.getByText("Dr. Farhan Qureshi")).toBeInTheDocument();
+    expect(screen.queryByText("Dr. Esha Deshmukh")).not.toBeInTheDocument();
+
+    vi.unstubAllGlobals();
+  });
 });

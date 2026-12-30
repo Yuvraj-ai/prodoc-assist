@@ -37,6 +37,7 @@ import { useAssistant } from "../../context/AssistantContext";
 import { AssistantBlocks } from "./AssistantBlocks";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { SourceInspectorDrawer } from "./SourceInspectorDrawer";
+import { ConfirmDestructiveModal } from "../ui/ConfirmDestructiveModal";
 import { InlineSpinner, ProdocLogo } from "../ui/MotionAndLoaders";
 
 interface LiveTurnMessage {
@@ -66,11 +67,16 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     setPinnedPatient,
     pendingPrompt,
     consumePendingPrompt,
+    activeSessionByUser,
+    setActiveSessionForUser,
   } = useAssistant();
   const qc = useQueryClient();
   const navigate = useNavigate();
 
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const userKey = session?.user.key || "";
+  const storedSessionChoice = userKey ? activeSessionByUser[userKey] : undefined;
+  const activeSessionId = storedSessionChoice ?? null;
+
   const [messages, setMessages] = useState<LiveTurnMessage[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -88,16 +94,21 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
   const [expandedThinkingMsgId, setExpandedThinkingMsgId] = useState<string | null>(
     null
   );
+  const [deleteTargetSession, setDeleteTargetSession] =
+    useState<ChatSessionSummary | null>(null);
+  const [isDeletingSession, setIsDeletingSession] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const prevUserKeyRef = useRef<string>(userKey);
+  const loadedKeyRef = useRef<string | null>(null);
 
   const shouldRender = embeddedPage || isOpen;
 
-  const { data: sessions = [] } = useQuery({
-    queryKey: ["chat-sessions", session?.user.key],
+  const { data: sessions = [], isFetched: sessionsFetched } = useQuery({
+    queryKey: ["chat-sessions", userKey],
     queryFn: () => apiFetch<ChatSessionSummary[]>("/api/chat/sessions"),
-    enabled: shouldRender && Boolean(session),
+    enabled: shouldRender && Boolean(userKey),
   });
 
   const { data: handbookDocs = [] } = useQuery({
@@ -144,35 +155,95 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
     scrollEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [messages, isStreaming]);
 
-  const loadExistingSession = async (sessionId: string) => {
+  const loadExistingSession = async (
+    sessionId: string,
+    forUserKey: string = userKey
+  ) => {
     abortRef.current?.abort();
     setIsStreaming(false);
-    setActiveSessionId(sessionId);
-    const detail = await apiFetch<{
-      session: ChatSessionSummary;
-      messages: ChatMessageRecord[];
-    }>(`/api/chat/sessions/${sessionId}`);
-    if (detail.session.context_patient_code) {
-      setPinnedPatient({ patient_code: detail.session.context_patient_code });
+    loadedKeyRef.current = `${forUserKey}:${sessionId}`;
+    if (forUserKey) {
+      setActiveSessionForUser(forUserKey, sessionId);
     }
-    setMessages(
-      detail.messages.map((m) => ({
-        id: String(m.id),
-        role: m.role,
-        content: m.content,
-        blocks: m.blocks || [],
-        citations: m.citations || [],
-        steps: m.steps || [],
-        followups: m.followups || [],
-        latency_ms: m.latency_ms,
-      }))
-    );
+    try {
+      const detail = await apiFetch<{
+        session: ChatSessionSummary;
+        messages: ChatMessageRecord[];
+      }>(`/api/chat/sessions/${sessionId}`);
+      if (detail.session.context_patient_code) {
+        setPinnedPatient({ patient_code: detail.session.context_patient_code });
+      }
+      setMessages(
+        detail.messages.map((m) => ({
+          id: String(m.id),
+          role: m.role,
+          content: m.content,
+          blocks: m.blocks || [],
+          citations: m.citations || [],
+          steps: m.steps || [],
+          followups: m.followups || [],
+          latency_ms: m.latency_ms,
+        }))
+      );
+    } catch {
+      loadedKeyRef.current = null;
+      if (forUserKey) {
+        setActiveSessionForUser(forUserKey, null);
+      }
+      setMessages([]);
+    }
   };
+
+  // Reset local thread buffers cleanly whenever demo persona switches
+  useEffect(() => {
+    if (prevUserKeyRef.current !== userKey) {
+      abortRef.current?.abort();
+      setIsStreaming(false);
+      prevUserKeyRef.current = userKey;
+      loadedKeyRef.current = null;
+      setMessages([]);
+      setInput("");
+      setPinnedPatient(null);
+      setSidebarTab("chats");
+      setDeleteTargetSession(null);
+    }
+  }, [userKey, setPinnedPatient]);
+
+  // Auto-restore the latest saved session for this demo persona (or sync modal <-> /assistant)
+  useEffect(() => {
+    if (!shouldRender || !userKey || isStreaming || pendingPrompt) return;
+
+    if (storedSessionChoice === undefined) {
+      if (sessionsFetched && sessions.length > 0) {
+        void loadExistingSession(sessions[0].id, userKey);
+      }
+      return;
+    }
+
+    if (
+      storedSessionChoice &&
+      loadedKeyRef.current !== `${userKey}:${storedSessionChoice}`
+    ) {
+      void loadExistingSession(storedSessionChoice, userKey);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    shouldRender,
+    userKey,
+    storedSessionChoice,
+    sessionsFetched,
+    sessions,
+    isStreaming,
+    pendingPrompt,
+  ]);
 
   const handleNewChat = () => {
     abortRef.current?.abort();
     setIsStreaming(false);
-    setActiveSessionId(null);
+    loadedKeyRef.current = null;
+    if (userKey) {
+      setActiveSessionForUser(userKey, null);
+    }
     setMessages([]);
     setInput("");
   };
@@ -252,7 +323,11 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
         (event, payload) => {
           if (event === "session") {
             const s = payload as { session_id: string };
-            setActiveSessionId(s.session_id);
+            if (userKey) {
+              loadedKeyRef.current = `${userKey}:${s.session_id}`;
+              setActiveSessionForUser(userKey, s.session_id);
+            }
+            void qc.invalidateQueries({ queryKey: ["chat-sessions", userKey] });
           } else if (event === "step") {
             const st = payload as AssistantStep;
             setMessages((prev) =>
@@ -511,10 +586,10 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
           : "w-[min(1620px,95vw)] h-[91dvh] border border-line rounded-[24px] shadow-drawer animate-scale-in"
       }`}
     >
-      {/* Left Sidebar (Reference Image 1 layout in Prodoc Cobalt) */}
-      <div className="hidden md:flex md:w-[256px] flex-col border-r border-line bg-surface p-4 justify-between shrink-0">
-        <div className="space-y-4 min-h-0 flex flex-col flex-1">
-          <div className="px-1 pt-1">
+      {/* Left Sidebar (Chats | Handbook Segmented Rail) */}
+      <div className="hidden md:flex md:w-[272px] flex-col border-r border-line bg-surface p-4 justify-between shrink-0">
+        <div className="space-y-3.5 min-h-0 flex flex-col flex-1">
+          <div className="px-1 pt-0.5">
             <ProdocLogo subtitle="AI" />
           </div>
 
@@ -527,49 +602,64 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
             <span>New Chat</span>
           </button>
 
-          <div className="space-y-1">
+          {/* Explicit 2-Tab Segmented Switcher so Recent Chats never disappear behind Handbook */}
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-muted p-1 border border-line">
+            <button
+              type="button"
+              onClick={() => setSidebarTab("chats")}
+              className={`rounded-lg py-1.5 px-2 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                sidebarTab === "chats"
+                  ? "bg-surface text-ink shadow-xs font-semibold"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5" />
+              <span>Chats ({sessions.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarTab("handbook")}
+              className={`rounded-lg py-1.5 px-2 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                sidebarTab === "handbook"
+                  ? "bg-surface text-ink shadow-xs font-semibold"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Handbook (14)</span>
+            </button>
+          </div>
+
+          {sidebarTab === "chats" && (
             <div className="relative">
               <Search className="h-3.5 w-3.5 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={sessionFilter}
-                onChange={(e) => {
-                  setSessionFilter(e.target.value);
-                  setSidebarTab("chats");
-                }}
-                placeholder="Search Chats"
-                className="w-full rounded-xl border border-transparent hover:border-line focus:border-[#1D5AE6] bg-surface-muted/70 pl-8 pr-3 py-1.5 text-xs focus:outline-none"
+                onChange={(e) => setSessionFilter(e.target.value)}
+                placeholder="Search saved chats…"
+                className="w-full rounded-xl border border-line/70 focus:border-[#1D5AE6] bg-surface-muted/60 pl-8 pr-3 py-1.5 text-xs focus:outline-none"
               />
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                setSidebarTab((t) => (t === "handbook" ? "chats" : "handbook"))
-              }
-              className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition cursor-pointer ${
-                sidebarTab === "handbook"
-                  ? "bg-status-info-soft text-primary"
-                  : "text-ink-muted hover:bg-surface-muted"
-              }`}
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>Clinic Handbook (14)</span>
-            </button>
-          </div>
+          )}
 
           {/* List Area */}
           <div className="flex-1 overflow-y-auto min-h-0 space-y-1 pr-1">
             {sidebarTab === "handbook" ? (
               <>
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                  Handbook Policies
+                  Handbook Policies (Click to Read)
                 </div>
                 {handbookDocs.map((doc) => (
                   <button
                     key={doc.slug}
                     type="button"
                     onClick={() => setSelectedHandbookSlug(doc.slug)}
-                    className="w-full text-left rounded-lg px-2.5 py-2 text-xs text-ink-muted hover:bg-surface-muted hover:text-ink truncate cursor-pointer"
+                    className={`w-full text-left rounded-lg px-2.5 py-2 text-xs transition truncate cursor-pointer ${
+                      selectedHandbookSlug === doc.slug
+                        ? "bg-status-info-soft text-primary font-semibold"
+                        : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                    }`}
                   >
                     {doc.title}
                   </button>
@@ -578,7 +668,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
             ) : (
               <>
                 <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                  Recent Chats
+                  Saved Conversations
                 </div>
                 {filteredSessions.length === 0 ? (
                   <div className="px-2.5 py-4 text-xs text-ink-subtle">
@@ -605,19 +695,10 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
                       <button
                         type="button"
                         aria-label="Delete session"
-                        onClick={async () => {
-                          await apiFetch(`/api/chat/sessions/${s.id}`, {
-                            method: "DELETE",
-                            body: JSON.stringify({}),
-                          });
-                          if (activeSessionId === s.id) handleNewChat();
-                          void qc.invalidateQueries({
-                            queryKey: ["chat-sessions"],
-                          });
-                        }}
-                        className="opacity-0 group-hover:opacity-100 hover:text-rose-500 p-0.5 cursor-pointer"
+                        onClick={() => setDeleteTargetSession(s)}
+                        className="opacity-70 group-hover:opacity-100 hover:text-rose-500 p-0.5 cursor-pointer"
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   ))
@@ -927,6 +1008,38 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
         onClose={() => {
           setSelectedCitation(null);
           setSelectedHandbookSlug(null);
+        }}
+      />
+
+      <ConfirmDestructiveModal
+        isOpen={Boolean(deleteTargetSession)}
+        title="Delete Saved Conversation?"
+        description="This permanently removes all messages, citations, and execution traces in this conversation thread from your account."
+        targetLabel={deleteTargetSession?.title || null}
+        confirmLabel="Delete Conversation"
+        confirmAriaLabel="Confirm Delete Conversation"
+        cancelLabel="Keep Chat"
+        loading={isDeletingSession}
+        onClose={() => {
+          if (!isDeletingSession) setDeleteTargetSession(null);
+        }}
+        onConfirm={async () => {
+          if (!deleteTargetSession) return;
+          const targetId = deleteTargetSession.id;
+          setIsDeletingSession(true);
+          try {
+            await apiFetch(`/api/chat/sessions/${targetId}`, {
+              method: "DELETE",
+              body: JSON.stringify({}),
+            });
+            if (activeSessionId === targetId) {
+              handleNewChat();
+            }
+            setDeleteTargetSession(null);
+            await qc.invalidateQueries({ queryKey: ["chat-sessions"] });
+          } finally {
+            setIsDeletingSession(false);
+          }
         }}
       />
     </div>

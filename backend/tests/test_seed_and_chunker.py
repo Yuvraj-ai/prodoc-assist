@@ -112,7 +112,9 @@ def test_seed_files_and_14_handbook_docs_meet_all_rbac_and_grounding_invariants(
 
 @pytest.mark.anyio
 async def test_seed_loader_populates_neon_idempotently_and_advances_sequences() -> None:
+    import uuid
     from backend.seed.seed import run_seed
+    from backend.app.db.models import ChatMessage, ChatSession
 
     stats1 = await run_seed(provider=FakeProvider())
     assert stats1.users == 5
@@ -121,22 +123,50 @@ async def test_seed_loader_populates_neon_idempotently_and_advances_sequences() 
     assert stats1.documents == 14
     assert stats1.chunks >= 90
 
-    # Re-running must reset demo data cleanly and remain idempotent
-    stats2 = await run_seed(provider=None)  # live Sarvam embeddinggemma-2 embeddings!
-    assert stats2.patients == 36
-    assert stats2.chunks == stats1.chunks
+    # Insert a saved demo-account chat session before re-seeding and verify it survives run_seed()!
+    probe_sid = uuid.uuid4()
+    try:
+        with session_scope(direct=True) as db:
+            drc = db.scalar(select(User).where(User.key == "dr_c"))
+            assert drc is not None
+            db.add(ChatSession(id=probe_sid, user_id=drc.id, title="Saved Demo Probe Chat"))
+            db.flush()
+            db.add(
+                ChatMessage(
+                    session_id=probe_sid,
+                    user_id=drc.id,
+                    role="user",
+                    content="Check open slots tomorrow",
+                )
+            )
 
-    with session_scope(direct=True) as db:
-        u_count = db.scalar(select(func.count()).select_from(User))
-        p_count = db.scalar(select(func.count()).select_from(Patient))
-        a_count = db.scalar(select(func.count()).select_from(Appointment))
-        d_count = db.scalar(select(func.count()).select_from(Document))
-        c_count = db.scalar(select(func.count()).select_from(DocumentChunk))
-        non_null_emb = db.scalar(
-            select(func.count()).select_from(DocumentChunk).where(DocumentChunk.embedding.is_not(None))
-        )
-        assert u_count == 5
-        assert p_count == 36
-        assert a_count == stats2.appointments
-        assert d_count == 14
-        assert c_count == non_null_emb
+        # Re-running must reset demo clinic rows cleanly while preserving saved demo chats
+        stats2 = await run_seed(provider=None)  # live Sarvam embeddinggemma-2 embeddings!
+        assert stats2.patients == 36
+        assert stats2.chunks == stats1.chunks
+
+        with session_scope(direct=True) as db:
+            u_count = db.scalar(select(func.count()).select_from(User))
+            p_count = db.scalar(select(func.count()).select_from(Patient))
+            a_count = db.scalar(select(func.count()).select_from(Appointment))
+            d_count = db.scalar(select(func.count()).select_from(Document))
+            c_count = db.scalar(select(func.count()).select_from(DocumentChunk))
+            non_null_emb = db.scalar(
+                select(func.count()).select_from(DocumentChunk).where(DocumentChunk.embedding.is_not(None))
+            )
+            preserved = db.get(ChatSession, probe_sid)
+            preserved_msgs = db.scalar(
+                select(func.count()).select_from(ChatMessage).where(ChatMessage.session_id == probe_sid)
+            )
+            assert u_count == 5
+            assert p_count == 36
+            assert a_count == stats2.appointments
+            assert d_count == 14
+            assert c_count == non_null_emb
+            assert preserved is not None and preserved.title == "Saved Demo Probe Chat"
+            assert preserved_msgs == 1
+    finally:
+        with session_scope(direct=True) as db:
+            row = db.get(ChatSession, probe_sid)
+            if row is not None:
+                db.delete(row)
