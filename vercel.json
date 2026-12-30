@@ -6,6 +6,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
+      "includeFiles": "backend/app/**",
       "excludeFiles": "{frontend/**,docs/**,evals/**,backend/tests/**,backend/seed/**,seed_data/**,*.pdf}"
     }
   },
