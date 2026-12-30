@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 
 def test_settings_normalizes_postgres_scheme_and_derives_direct_url() -> None:
+    from pydantic import ValidationError
     from backend.app.core.config import Settings
 
     cfg = Settings(
@@ -18,6 +19,20 @@ def test_settings_normalizes_postgres_scheme_and_derives_direct_url() -> None:
     assert "-pooler." in cfg.database_url
     assert cfg.database_url_direct.startswith("postgresql+psycopg://")
     assert "-pooler." not in cfg.database_url_direct
+
+    # Production environment MUST reject placeholder or short JWT_SECRET
+    with pytest.raises(ValidationError):
+        Settings(
+            DATABASE_URL="postgresql://u:p@ep-abc-pooler.ap-southeast-1.aws.neon.tech/neondb",
+            APP_ENV="production",
+            JWT_SECRET="dev-only-placeholder-secret-change-in-env-32b",
+        )
+    with pytest.raises(ValidationError):
+        Settings(
+            DATABASE_URL="postgresql://u:p@ep-abc-pooler.ap-southeast-1.aws.neon.tech/neondb",
+            APP_ENV="production",
+            JWT_SECRET="short",
+        )
 
 
 def test_health_endpoint_connects_to_neon_and_csrf_guards_post() -> None:

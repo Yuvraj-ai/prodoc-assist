@@ -70,6 +70,15 @@ class Settings(BaseSettings):
             self.sarvam_chat_model = "sarvam-105b"
         if not self.sarvam_embedding_model.strip():
             self.sarvam_embedding_model = "embeddinggemma-2"
+        if self.app_env == "production":
+            sec = self.jwt_secret.strip()
+            if (
+                len(sec) < 32
+                or sec == "dev-only-placeholder-secret-change-in-env-32b"
+            ):
+                raise ValueError(
+                    "JWT_SECRET must be set to a strong >=32-character secret when APP_ENV=production."
+                )
         return self
 
 

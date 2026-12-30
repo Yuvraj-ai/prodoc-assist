@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
-from sqlalchemy import select
+from sqlalchemy import exists, select
 
 from backend.app.ai.blocks import build_notice_block, generate_role_safe_followups
 from backend.app.ai.guardrails import (
@@ -50,7 +50,7 @@ from backend.app.ai.resilience import (
 )
 from backend.app.ai.retrieval import hybrid_search_documents
 from backend.app.ai.tools import build_clinic_tools
-from backend.app.core.errors import AppError
+from backend.app.core.errors import PolicyDeniedError
 from backend.app.core.rate_limit import enforce_chat_rate_limit
 from backend.app.db.models import ChatMessage, ChatSession, Patient
 from backend.app.db.session import session_scope
@@ -128,6 +128,17 @@ async def stream_turn_events(
             )
         )
         if sess is None:
+            if db.scalar(select(exists().where(ChatSession.id == sid))):
+                record_audit_event(
+                    user_id=user.id,
+                    actor_role=user.role,
+                    action="chat.session_access",
+                    entity_type="chat",
+                    entity_id=sid_str,
+                    outcome="denied",
+                    via="assistant",
+                )
+                raise PolicyDeniedError(anti_probe_not_found=True)
             ctx_pid: int | None = None
             if eff_context_code:
                 pat = db.scalar(

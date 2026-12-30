@@ -140,7 +140,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
   }, [pinnedPatient, session?.user.role]);
 
   useEffect(() => {
-    scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    scrollEndRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [messages, isStreaming]);
 
   const loadExistingSession = async (sessionId: string) => {
@@ -243,6 +243,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
         return;
       }
 
+      let sawTerminalEvent = false;
       await consumeSseStream(
         res.body,
         (event, payload) => {
@@ -306,6 +307,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
               )
             );
           } else if (event === "error") {
+            sawTerminalEvent = true;
             const err = payload as { message?: string };
             setMessages((prev) =>
               prev.map((m) =>
@@ -319,6 +321,7 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
               )
             );
           } else if (event === "done") {
+            sawTerminalEvent = true;
             const dn = payload as { total_ms?: number };
             setMessages((prev) =>
               prev.map((m) =>
@@ -335,6 +338,20 @@ export function AssistantWorkspace({ embeddedPage = false }: Props) {
         },
         controller.signal
       );
+
+      if (!sawTerminalEvent && !controller.signal.aborted) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === asstMsgId
+              ? {
+                  ...m,
+                  streaming: false,
+                  error: "Stream ended unexpectedly. Click Retry to try again.",
+                }
+              : m
+          )
+        );
+      }
 
       void qc.invalidateQueries({ queryKey: ["chat-sessions"] });
     } catch (err) {

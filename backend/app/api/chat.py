@@ -8,15 +8,18 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from backend.app.ai.graph import stream_turn_events
 from backend.app.api.deps import get_current_user
-from backend.app.core.errors import AppError
+from backend.app.core.errors import AppError, PolicyDeniedError
 from backend.app.core.rate_limit import enforce_chat_rate_limit
-from backend.app.db.session import get_db
+from backend.app.db.models import ChatSession
+from backend.app.db.session import get_db, session_scope
 from backend.app.policy import AuthenticatedUser
 from backend.app.schemas.chat import ChatSessionDetailResponse, ChatSessionResponse
+from backend.app.services.audit_service import record_audit_event
 from backend.app.services.chat_service import (
     delete_user_chat_session,
     get_user_chat_session_detail,
@@ -66,7 +69,15 @@ def _sse_pump(events: AsyncIterator[dict]) -> AsyncIterator[str]:
                     yield f"event: error\ndata: {err}\n\n"
                     break
                 if isinstance(item, BaseException):
-                    raise item
+                    err = json.dumps(
+                        {
+                            "code": "INTERNAL_ERROR",
+                            "message": "An unexpected stream error occurred.",
+                            "retryable": True,
+                        }
+                    )
+                    yield f"event: error\ndata: {err}\n\n"
+                    break
                 payload = json.dumps(item["data"], ensure_ascii=False)
                 yield f"event: {item['event']}\ndata: {payload}\n\n"
         finally:
@@ -118,9 +129,36 @@ def delete_session_route(
 async def stream_chat_route(
     body: ChatStreamRequest,
     current_user: AuthenticatedUser = Depends(get_current_user),
-    db: Session = Depends(get_db),
 ) -> StreamingResponse:
-    enforce_chat_rate_limit(db, current_user.id)
+    # Pre-check rate limit & session ownership in a short-lived closed DB session
+    # so zero NullPool connections stay open while StreamingResponse awaits LLM tokens!
+    with session_scope() as db:
+        enforce_chat_rate_limit(db, current_user.id)
+        if body.session_id is not None:
+            owned = db.scalar(
+                select(ChatSession.id).where(
+                    ChatSession.id == body.session_id,
+                    ChatSession.user_id == current_user.id,
+                )
+            )
+            if owned is None:
+                foreign_exists = bool(
+                    db.scalar(
+                        select(exists().where(ChatSession.id == body.session_id))
+                    )
+                )
+                if foreign_exists:
+                    record_audit_event(
+                        user_id=current_user.id,
+                        actor_role=current_user.role,
+                        action="chat.session_access",
+                        entity_type="chat",
+                        entity_id=str(body.session_id),
+                        outcome="denied",
+                        via="ui",
+                    )
+                    raise PolicyDeniedError(anti_probe_not_found=True)
+
     events = stream_turn_events(
         user=current_user,
         message=body.message,

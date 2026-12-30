@@ -135,21 +135,29 @@ describe("SSE Stream Parser, Iridescent Pill & Window-in-Window Assistant", () =
       screen.getByRole("button", { name: /Confirm Booking/i })
     ).toBeInTheDocument();
 
-    // Workspace hero shows Welcome back greeting before sending first message
+    // Workspace hero shows Welcome back greeting before sending first message;
+    // and premature empty stream EOF clears streaming and shows retryable error!
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => [],
+      vi.fn().mockImplementation(async (url: string) => {
+        if (String(url).includes("/api/chat/stream")) {
+          const emptyStream = new ReadableStream<Uint8Array>({
+            start(c) {
+              c.close();
+            },
+          });
+          return { ok: true, status: 200, body: emptyStream };
+        }
+        return { ok: true, status: 200, json: async () => [] };
       })
     );
     wrap(<AssistantWorkspace embeddedPage={true} />);
     expect(await screen.findByText(/Welcome back/i)).toBeInTheDocument();
-    await user.type(
-      screen.getByPlaceholderText(/Ask about a patient/i),
-      "Check clinic hours"
-    );
+    const box = screen.getByPlaceholderText(/Ask about a patient/i);
+    await user.type(box, "Check clinic hours{Enter}");
+    expect(
+      await screen.findByText(/Stream ended unexpectedly/i)
+    ).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

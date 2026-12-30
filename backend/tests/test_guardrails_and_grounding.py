@@ -288,3 +288,35 @@ def test_live_sse_chat_endpoint_with_sarvam_faq_and_rbac_denial() -> None:
     assert done_ev["outcome"] == "denied"
     assert "Rukmini Rao" not in raw_sse2
     assert "+91 00000 00014" not in raw_sse2
+
+
+def test_foreign_session_id_returns_404_and_stream_route_holds_no_db_dependency() -> None:
+    import inspect
+    import uuid
+    from backend.app.api.chat import stream_chat_route
+    from backend.app.db.models import ChatSession
+    from backend.app.main import app
+
+    # Finding 2: stream_chat_route must NOT hold a FastAPI Depends(get_db) session open across StreamingResponse!
+    sig = inspect.signature(stream_chat_route)
+    assert "db" not in sig.parameters
+
+    # Finding 1: Posting another user's session_id to /api/chat/stream must return anti-probing 404 (not IntegrityError!)
+    dr_a = _load_auth_user("dr_a")
+    foreign_sid = uuid.uuid4()
+    with session_scope() as db:
+        db.add(ChatSession(id=foreign_sid, user_id=dr_a.id, title="Dr A private thread"))
+
+    try:
+        client = TestClient(app)
+        client.post("/api/auth/demo-login", json={"user_key": "dr_b"})
+        res = client.post(
+            "/api/chat/stream",
+            json={"message": "Hello", "session_id": str(foreign_sid)},
+        )
+        assert res.status_code == 404
+        assert res.json()["code"] == "NOT_FOUND"
+    finally:
+        from sqlalchemy import delete
+        with session_scope() as db:
+            db.execute(delete(ChatSession).where(ChatSession.id == foreign_sid))
